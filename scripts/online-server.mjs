@@ -8,6 +8,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import {
+  cpSync,
   createReadStream,
   createWriteStream,
   existsSync,
@@ -19,7 +20,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
-import { dirname, extname, join, normalize, resolve } from "node:path";
+import { dirname, extname, join, normalize } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { buildEncodeArgs } from "../worker/lib/ffmpeg.mjs";
@@ -841,6 +842,7 @@ async function readJsonBody(req) {
 }
 
 function sendJson(res, status, data, extraHeaders = {}) {
+  if (res.headersSent || res.writableEnded) return true;
   const body = typeof data === "string" ? data : JSON.stringify(data);
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
@@ -851,10 +853,11 @@ function sendJson(res, status, data, extraHeaders = {}) {
     ...extraHeaders,
   });
   res.end(body);
+  return true;
 }
 
 function sendRpcError(res, message, status = 400) {
-  sendJson(res, status, { code: "P0001", message });
+  return sendJson(res, status, { code: "P0001", message });
 }
 
 // 6. Supabase REST / Auth / Storage Request Handler -----------------------------------
@@ -2256,7 +2259,7 @@ const gateway = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", publicUrl);
     const handled = await handleSupabaseApi(req, res, url, publicUrl);
-    if (handled) return;
+    if (handled || res.headersSent || res.writableEnded) return;
 
     // Reverse proxy everything else to Next.js production server
     const proxyReq = httpRequest(
@@ -2271,17 +2274,25 @@ const gateway = createServer(async (req, res) => {
         },
       },
       (proxyRes) => {
-        res.writeHead(proxyRes.statusCode ?? 502, proxyRes.headers);
-        proxyRes.pipe(res);
+        if (!res.headersSent && !res.writableEnded) {
+          res.writeHead(proxyRes.statusCode ?? 502, proxyRes.headers);
+          proxyRes.pipe(res);
+        } else {
+          proxyRes.resume();
+        }
       },
     );
     proxyReq.on("error", () => {
-      if (!res.headersSent) res.writeHead(502, { "content-type": "text/plain" });
-      res.end("Starting YouTube server, please refresh in a second...");
+      if (!res.headersSent && !res.writableEnded) {
+        res.writeHead(502, { "content-type": "text/plain" });
+        res.end("Starting YouTube server, please refresh in a second...");
+      }
     });
     req.pipe(proxyReq);
   } catch (err) {
-    if (!res.headersSent) sendJson(res, 500, { error: "internal_error", message: String(err?.message ?? err) });
+    if (!res.headersSent && !res.writableEnded) {
+      sendJson(res, 500, { error: "internal_error", message: String(err?.message ?? err) });
+    }
   }
 });
 
@@ -2338,11 +2349,19 @@ if (USE_TUNNEL) {
   }
 }
 
+const standaloneDir = join(root, ".next", "standalone");
+const standaloneServer = join(standaloneDir, "server.js");
+if (existsSync(standaloneServer)) {
+  cpSync(join(root, "public"), join(standaloneDir, "public"), { recursive: true, force: true });
+  cpSync(join(root, ".next", "static"), join(standaloneDir, ".next", "static"), { recursive: true, force: true });
+}
+
 const nextCli = join(root, "node_modules", "next", "dist", "bin", "next");
 const localGatewayUrl = `http://127.0.0.1:${GATEWAY_PORT}`;
 const nextEnv = {
   ...process.env,
   NODE_ENV: "production",
+  HOSTNAME: "127.0.0.1",
   PORT: String(NEXT_PORT),
   NEXT_PUBLIC_SUPABASE_URL: localGatewayUrl,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_youtube_online_builtin",
@@ -2353,11 +2372,17 @@ const nextEnv = {
 };
 
 console.log(`Starting Next.js production server on port ${NEXT_PORT}...`);
-const nextProc = spawn(process.execPath, [nextCli, "start", "-p", String(NEXT_PORT)], {
-  cwd: root,
-  env: nextEnv,
-  stdio: "inherit",
-});
+const nextProc = existsSync(standaloneServer)
+  ? spawn(process.execPath, [standaloneServer], {
+      cwd: standaloneDir,
+      env: nextEnv,
+      stdio: "inherit",
+    })
+  : spawn(process.execPath, [nextCli, "start", "-H", "127.0.0.1", "-p", String(NEXT_PORT)], {
+      cwd: root,
+      env: nextEnv,
+      stdio: "inherit",
+    });
 
 const shutdown = () => {
   try {

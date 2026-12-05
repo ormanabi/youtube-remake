@@ -1,46 +1,25 @@
 "use client";
 
+import { useSession } from "@/lib/store/session";
 import { createClient } from "@/lib/supabase/client";
-import { readSupabaseConfig } from "@/lib/supabase/env";
 import { UploadCancelled } from "./parts";
 
 export const VIDEOS_BUCKET = "videos";
 export const THUMBNAILS_BUCKET = "thumbnails";
+const CHUNK_BYTES = 20 * 1024 * 1024; // 20 MB chunks keep every request well below Cloudflare's 100 MB limit.
 
-/**
- * Uploads a video file straight from the browser to Supabase Storage (`videos`
- * bucket) with XMLHttpRequest so the upload progress bar updates smoothly and
- * the Cancel button can abort the transfer at any moment.
- */
-export async function uploadVideoDirect(opts: {
-  file: File;
+function sendChunkXhr(opts: {
+  endpoint: string;
+  token: string;
+  apiKey: string;
   mime: string;
-  storagePath: string;
+  chunk: Blob;
+  append: boolean;
   signal: AbortSignal;
-  onProgress: (sent: number) => void;
+  onChunkProgress: (loaded: number) => void;
 }): Promise<void> {
-  const { file, mime, storagePath, signal, onProgress } = opts;
-  if (signal.aborted) throw new UploadCancelled();
-
-  const config = readSupabaseConfig();
-  const supabase = createClient();
-  if (!config || !supabase) throw new Error("Database is not connected.");
-
-  const { data: sessionData } = await supabase.auth.getSession();
-  const token = sessionData.session?.access_token;
-  if (!token) throw new Error("Sign in to upload a video.");
-
-  const encodedPath = storagePath
-    .split("/")
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
-  const baseUrl =
-    typeof window !== "undefined" && /^http:\/\/127\.0\.0\.1:\d+$/i.test(config.url)
-      ? window.location.origin
-      : config.url.replace(/\/+$/, "");
-  const endpoint = `${baseUrl}/storage/v1/object/${VIDEOS_BUCKET}/${encodedPath}`;
-
-  await new Promise<void>((resolve, reject) => {
+  const { endpoint, token, apiKey, mime, chunk, append, signal, onChunkProgress } = opts;
+  return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const onAbort = () => {
       xhr.abort();
@@ -54,21 +33,22 @@ export async function uploadVideoDirect(opts: {
 
     xhr.open("POST", endpoint);
     xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-    xhr.setRequestHeader("apikey", config.key);
+    xhr.setRequestHeader("apikey", apiKey);
     xhr.setRequestHeader("Content-Type", mime);
     xhr.setRequestHeader("x-upsert", "true");
+    if (append) xhr.setRequestHeader("x-append", "true");
     xhr.setRequestHeader("cache-control", "3600");
 
     xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress(e.loaded);
+      if (e.lengthComputable) onChunkProgress(e.loaded);
     };
     xhr.onload = () => {
       signal.removeEventListener("abort", onAbort);
       if (xhr.status >= 200 && xhr.status < 300) {
-        onProgress(file.size);
+        onChunkProgress(chunk.size);
         resolve();
       } else {
-        let msg = `Storage upload failed (${xhr.status}).`;
+        let msg = `Video yüklenemedi (${xhr.status}).`;
         try {
           const parsed = JSON.parse(xhr.responseText) as { message?: string; error?: string };
           if (parsed.message) msg = parsed.message;
@@ -81,14 +61,84 @@ export async function uploadVideoDirect(opts: {
     };
     xhr.onerror = () => {
       signal.removeEventListener("abort", onAbort);
-      reject(new Error("Network error while uploading the video."));
+      reject(new Error("Video yüklenirken ağ hatası oluştu."));
     };
     xhr.onabort = () => {
       signal.removeEventListener("abort", onAbort);
       reject(new UploadCancelled());
     };
-    xhr.send(file);
+    xhr.send(chunk);
   });
+}
+
+/**
+ * Uploads a video file straight from the browser to Storage (`videos` bucket)
+ * with XMLHttpRequest (chunked in 20 MB slices when using the built-in gateway)
+ * so the upload progress bar updates smoothly and large files pass cleanly
+ * through Cloudflare HTTPS tunnels.
+ */
+export async function uploadVideoDirect(opts: {
+  file: File;
+  mime: string;
+  storagePath: string;
+  signal: AbortSignal;
+  onProgress: (sent: number) => void;
+}): Promise<void> {
+  const { file, mime, storagePath, signal, onProgress } = opts;
+  if (signal.aborted) throw new UploadCancelled();
+
+  const config = useSession.getState().config;
+  const supabase = createClient();
+  if (!config || !supabase) throw new Error("Sunucu bağlantısı kurulamadı. Sayfayı yenileyip tekrar deneyin.");
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) throw new Error("Video yüklemek için önce giriş yapın.");
+
+  const encodedPath = storagePath
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  const isLocalGateway = /^http:\/\/127\.0\.0\.1:\d+$/i.test(config.url);
+  const baseUrl =
+    typeof window !== "undefined" && isLocalGateway
+      ? window.location.origin
+      : config.url.replace(/\/+$/, "");
+  const endpoint = `${baseUrl}/storage/v1/object/${VIDEOS_BUCKET}/${encodedPath}`;
+
+  if (!isLocalGateway || file.size <= CHUNK_BYTES) {
+    await sendChunkXhr({
+      endpoint,
+      token,
+      apiKey: config.key,
+      mime,
+      chunk: file,
+      append: false,
+      signal,
+      onChunkProgress: onProgress,
+    });
+    return;
+  }
+
+  let offset = 0;
+  let chunkIndex = 0;
+  while (offset < file.size) {
+    const end = Math.min(offset + CHUNK_BYTES, file.size);
+    const slice = file.slice(offset, end, mime);
+    const baseOffset = offset;
+    await sendChunkXhr({
+      endpoint,
+      token,
+      apiKey: config.key,
+      mime,
+      chunk: slice,
+      append: chunkIndex > 0,
+      signal,
+      onChunkProgress: (loaded) => onProgress(Math.min(file.size, baseOffset + loaded)),
+    });
+    offset = end;
+    chunkIndex++;
+  }
 }
 
 export type CapturedVideoMeta = {
@@ -195,7 +245,9 @@ export async function captureAndUploadStills(
         cacheControl: "31536000",
       });
       if (!error && i === 0) {
-        primaryUrl = bucket.getPublicUrl(path).data.publicUrl;
+        const pub = bucket.getPublicUrl(path).data.publicUrl;
+        const relIdx = pub.indexOf("/storage/v1/object/public/");
+        primaryUrl = relIdx >= 0 ? pub.slice(relIdx) : pub;
       }
     }
 

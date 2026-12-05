@@ -46,3 +46,4 @@ next-env.d.ts
 /all-migrations.sql
 /data
 /online-url.txt
+/LIVE_URL.txt

@@ -83,8 +83,14 @@ export async function POST(request: Request) {
     const durationS = typeof body.durationS === "number" && Number.isFinite(body.durationS) && body.durationS > 0 ? body.durationS : null;
     const width = typeof body.width === "number" && Number.isInteger(body.width) && body.width > 0 ? body.width : null;
     const height = typeof body.height === "number" && Number.isInteger(body.height) && body.height > 0 ? body.height : null;
+    const rawThumb = typeof body.thumbnailUrl === "string" ? body.thumbnailUrl.trim() : "";
+    const relIdx = rawThumb.indexOf("/storage/v1/object/public/");
     const thumbnailUrl =
-      typeof body.thumbnailUrl === "string" && body.thumbnailUrl.startsWith("https://") ? body.thumbnailUrl : null;
+      relIdx >= 0
+        ? rawThumb.slice(relIdx)
+        : rawThumb.startsWith("https://") || rawThumb.startsWith("http://")
+          ? rawThumb
+          : null;
 
     const { error } = await supabase.rpc("complete_direct_upload", {
       video_id: videoId,

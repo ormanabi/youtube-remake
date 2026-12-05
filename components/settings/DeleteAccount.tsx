@@ -49,7 +49,7 @@ export function DeleteAccount({
         onClick={() => setOpen(true)}
         className="btn-text !text-error disabled:opacity-50"
       >
-        Delete account
+        Hesabı sil
       </button>
     );
   }
@@ -57,13 +57,13 @@ export function DeleteAccount({
   return (
     <div role="alertdialog" aria-labelledby="delete-title" className="max-w-[440px] rounded-sm border border-divider p-4">
       <p id="delete-title" className="text-[14px] font-medium text-text">
-        This cannot be undone.
+        Bu işlem geri alınamaz.
       </p>
       <p className="mt-1 text-[14px] text-text-2">
-        Type <strong className="text-text">{username}</strong> to confirm.
+        Onaylamak için <strong className="text-text">{username}</strong> yazın.
       </p>
       <input
-        aria-label="Type your username to confirm"
+        aria-label="Onaylamak için kullanıcı adınızı yazın"
         className="field mt-3"
         value={typed}
         autoCapitalize="none"
@@ -72,7 +72,7 @@ export function DeleteAccount({
       {error && <p role="alert" className="mt-2 text-[13px] text-error">{error}</p>}
       <div className="mt-4 flex justify-end gap-2">
         <button type="button" onClick={() => setOpen(false)} className="btn-text">
-          Cancel
+          İptal
         </button>
         <button
           type="button"
@@ -80,7 +80,7 @@ export function DeleteAccount({
           onClick={remove}
           className="btn-blue !bg-[var(--red)]"
         >
-          {busy ? "Deleting" : "Delete account"}
+          {busy ? "Siliniyor..." : "Hesabı sil"}
         </button>
       </div>
     </div>

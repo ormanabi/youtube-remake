@@ -6,7 +6,6 @@ import { createContext, Suspense, useContext, type ComponentType } from "react";
 import { mainGuide, railGuide, youGuide, type GuideKey } from "@/lib/guide";
 import { useFlag, useSession } from "@/lib/store/session";
 import { useUi } from "@/lib/store/ui";
-import { GuideFooterLinks } from "./launch/SiteFooter";
 import { GuideButton } from "./GuideButton";
 import { GuideSubscriptions } from "./subscriptions/GuideSubscriptions";
 import { SubscriptionsSync } from "./subscriptions/SubscriptionsSync";
@@ -118,11 +117,6 @@ function GuideContent({ onNavigate }: { onNavigate?: () => void }) {
           <GuideSubscriptions onNavigate={onNavigate} />
         </Section>
       )}
-
-      <GuideFooterLinks />
-      <p className="px-6 py-4 text-[12px] leading-[18px] text-text-3">
-        &copy; {process.env.BUILT_AT?.slice(0, 4) || "2026"} LahmacunTube
-      </p>
     </>
   );
 }

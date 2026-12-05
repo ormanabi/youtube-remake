@@ -35,7 +35,7 @@ async function SettingsGate() {
     <>
       {user.email && (
         <p className="text-[14px] text-text-2">
-          Signed in as <span className="text-text">{user.email}</span>
+          Giriş yapılan hesap: <span className="text-text">{user.email}</span>
         </p>
       )}
       {user.emailPlaceholder && <AddEmail />}
@@ -67,8 +67,8 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-[1000px] px-4 py-6 sm:px-6">
       <div className="bg-surface px-4 py-6 sm:px-8">
-        <h1 className="text-[24px] font-normal leading-8 text-text">Settings</h1>
-        <p className="mb-4 mt-1 text-[14px] text-text-2">Choose how you appear on sloptube.</p>
+        <h1 className="text-[24px] font-normal leading-8 text-text">Ayarlar</h1>
+        <p className="mb-4 mt-1 text-[14px] text-text-2">LahmacunTube üzerinde nasıl görüneceğinizi seçin.</p>
         <Suspense fallback={<FormSkeleton />}>
           <SettingsGate />
         </Suspense>

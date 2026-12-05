@@ -21,8 +21,9 @@ import {
   normalizeHandle,
   type ChannelLink,
 } from "@/lib/channels/validation";
+import { useSession } from "@/lib/store/session";
 import { createClient } from "@/lib/supabase/client";
-import { Avatar } from "../Avatar";
+import { Avatar, normalizeStorageUrl } from "../Avatar";
 import { FormError, TextField } from "../auth/fields";
 import { ChannelAbout, ChannelHeader, NoVideos, type ChannelTab } from "../channel/ChannelHeader";
 import { handleNote, useHandleCheck } from "./useHandleCheck";
@@ -96,14 +97,16 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
     setImageBusy("avatar");
     try {
       const blob = await resizeAvatar(file);
-      const url = await uploadAvatar(supabase, channel.ownerId, blob);
+      const rawUrl = await uploadAvatar(supabase, channel.ownerId, blob);
+      const url = normalizeStorageUrl(rawUrl) ?? rawUrl;
       // The channel picture follows the profile picture (a trigger in migration 004).
       const { error } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", channel.ownerId);
       if (error) throw new Error(error.message);
       setAvatarUrl(url);
+      useSession.setState((s) => (s.user ? { user: { ...s.user, avatarUrl: url } } : s));
       router.refresh();
     } catch (e) {
-      setImageError({ which: "avatar", message: e instanceof Error ? e.message : "Upload failed." });
+      setImageError({ which: "avatar", message: e instanceof Error ? e.message : "Fotoğraf yüklenemedi." });
     } finally {
       setImageBusy(null);
       if (avatarInput.current) avatarInput.current.value = "";
@@ -119,6 +122,7 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
     setImageBusy(null);
     if (error) return setImageError({ which: "avatar", message: error.message });
     setAvatarUrl(null);
+    useSession.setState((s) => (s.user ? { user: { ...s.user, avatarUrl: null } } : s));
     router.refresh();
   }
 
@@ -130,13 +134,14 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
     setImageBusy("banner");
     try {
       const blob = await resizeBanner(file);
-      const url = await uploadBanner(supabase, channel.ownerId, blob);
+      const rawUrl = await uploadBanner(supabase, channel.ownerId, blob);
+      const url = normalizeStorageUrl(rawUrl) ?? rawUrl;
       const { error } = await supabase.from("channels").update({ banner_url: url }).eq("id", channel.id);
       if (error) throw new Error(error.message);
       setBannerUrl(url);
       router.refresh();
     } catch (e) {
-      setImageError({ which: "banner", message: e instanceof Error ? e.message : "Upload failed." });
+      setImageError({ which: "banner", message: e instanceof Error ? e.message : "Kapak fotoğrafı yüklenemedi." });
     } finally {
       setImageBusy(null);
       if (bannerInput.current) bannerInput.current.value = "";
@@ -209,10 +214,10 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
     <div>
       <div className="mb-6">
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-[12px] font-medium uppercase tracking-[0.5px] text-text-2">Live preview</h2>
+          <h2 className="text-[12px] font-medium uppercase tracking-[0.5px] text-text-2">Canlı önizleme</h2>
           {!disabled && (
             <Link href={`/@${savedHandle}`} className="link text-[14px]">
-              View channel
+              Kanalı görüntüle
             </Link>
           )}
         </div>
@@ -223,14 +228,14 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
             isOwner
             preview
             onTab={setPreviewTab}
-            bannerPlaceholder="No banner yet"
+            bannerPlaceholder="Henüz kapak fotoğrafı yok"
           />
           {previewTab === "about" ? <ChannelAbout channel={live} /> : <NoVideos isOwner />}
         </div>
       </div>
 
       <div className="bg-surface px-4 sm:px-8">
-        <Section title="Banner image" description="PNG, JPG or WebP, up to 6 MB. Cropped to 2560 x 423 and saved as WebP.">
+        <Section title="Kapak resmi" description="PNG, JPG veya WebP, en fazla 6 MB. 2560 x 423 boyutuna kırpılıp WebP olarak kaydedilir.">
           <div className="flex flex-wrap gap-2">
             <input
               ref={bannerInput}
@@ -245,15 +250,15 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
               onClick={() => bannerInput.current?.click()}
               className="btn-blue"
             >
-              {imageBusy === "banner" ? "Uploading" : bannerUrl ? "Change" : "Upload"}
+              {imageBusy === "banner" ? "Yükleniyor..." : bannerUrl ? "Değiştir" : "Yükle"}
             </button>
             {bannerUrl && (
               <button type="button" disabled={disabled || imageBusy !== null} onClick={removeBanner} className="btn-text">
-                Remove
+                Kaldır
               </button>
             )}
           </div>
-          <p className="mt-2 text-[13px] text-text-2">On phones the whole banner shows, with bars above and below.</p>
+          <p className="mt-2 text-[13px] text-text-2">Telefonlarda kapak resminin tamamı üst ve alt şeritlerle gösterilir.</p>
           {imageError?.which === "banner" && (
             <p role="alert" className="mt-3 text-[13px] text-error">
               {imageError.message}
@@ -261,7 +266,7 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
           )}
         </Section>
 
-        <Section title="Picture" description="Your channel and your account share one picture. PNG, JPG or WebP, up to 2 MB.">
+        <Section title="Profil fotoğrafı" description="Kanalınız ve hesabınız tek bir fotoğrafı paylaşır. PNG, JPG veya WebP, en fazla 2 MB.">
           <div className="flex items-center gap-6">
             <Avatar name={live.name} url={avatarUrl} size={80} />
             <div className="flex flex-wrap gap-2">
@@ -278,11 +283,11 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
                 onClick={() => avatarInput.current?.click()}
                 className="btn-blue"
               >
-                {imageBusy === "avatar" ? "Uploading" : "Change"}
+                {imageBusy === "avatar" ? "Yükleniyor..." : "Değiştir"}
               </button>
               {avatarUrl && (
                 <button type="button" disabled={disabled || imageBusy !== null} onClick={removeAvatar} className="btn-text">
-                  Remove
+                  Kaldır
                 </button>
               )}
             </div>
@@ -295,17 +300,17 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
         </Section>
 
         <form onSubmit={save}>
-          <Section title="Name and handle" description="Your channel name and handle are public.">
+          <Section title="Kanal adı ve kullanıcı adı" description="Kanal adınız ve @kullanıcı_adınız herkese açıktır.">
             <div className="max-w-[440px] space-y-5">
               <TextField
-                label="Channel name"
+                label="Kanal adı"
                 value={name}
                 maxLength={CHANNEL_NAME_MAX}
                 disabled={disabled}
                 onChange={(e) => setName(e.target.value)}
               />
               <TextField
-                label="Handle"
+                label="Kullanıcı adı (@handle)"
                 autoCapitalize="none"
                 spellCheck={false}
                 maxLength={HANDLE_MAX + 1}
@@ -315,23 +320,23 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
                 hint={
                   cooldownMessage ??
                   (note.hint === "Available" || note.hint === "Your current handle"
-                    ? `${note.hint}. Your channel lives at /@${live.handle}`
+                    ? `Kanal adresiniz: /@${live.handle}`
                     : note.hint)
                 }
                 error={note.error}
               />
               {cooldown.canChange && (
                 <p className="px-1 text-[12px] leading-4 text-text-2">
-                  After a change you have to wait {HANDLE_COOLDOWN_DAYS} days before changing it again.
+                  Değişiklikten sonra tekrar değiştirmek için {HANDLE_COOLDOWN_DAYS} gün beklemeniz gerekir.
                 </p>
               )}
             </div>
           </Section>
 
-          <Section title="Description" description="Shown on the About tab.">
+          <Section title="Açıklama" description="Kanalınızın Hakkında sekmesinde gösterilir.">
             <div className="max-w-[560px]">
               <textarea
-                aria-label="Description"
+                aria-label="Açıklama"
                 className="field min-h-[120px] text-[14px]"
                 maxLength={CHANNEL_DESCRIPTION_MAX}
                 value={description}
@@ -344,13 +349,13 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
             </div>
           </Section>
 
-          <Section title="Links" description={`Up to ${CHANNEL_LINKS_MAX} links on the About tab. https only.`}>
+          <Section title="Bağlantılar" description={`Hakkında sekmesinde en fazla ${CHANNEL_LINKS_MAX} bağlantı. Yalnızca https.`}>
             <div className="max-w-[560px] space-y-4">
               {links.map((link, i) => (
                 <div key={i} className="flex flex-col gap-3 sm:flex-row sm:items-start">
                   <div className="sm:w-[180px]">
                     <TextField
-                      label="Title"
+                      label="Başlık"
                       value={link.title}
                       maxLength={CHANNEL_LINK_TITLE_MAX}
                       disabled={disabled}
@@ -374,7 +379,7 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
                     onClick={() => setLinks((all) => all.filter((_, j) => j !== i))}
                     className="btn-text self-end sm:self-center"
                   >
-                    Remove
+                    Kaldır
                   </button>
                 </div>
               ))}
@@ -385,17 +390,17 @@ export function ChannelEditor({ channel, disabled }: { channel: Channel; disable
                   onClick={() => setLinks((all) => [...all, { title: "", url: "https://" }])}
                   className="btn-text !px-0 !text-[var(--link)] disabled:opacity-50"
                 >
-                  Add link
+                  + Bağlantı ekle
                 </button>
               )}
             </div>
           </Section>
 
           <div className="flex flex-wrap items-center justify-end gap-4 py-4">
-            {saved && !dirty && <span className="text-[14px] text-text-2">Saved</span>}
+            {saved && !dirty && <span className="text-[14px] text-text-2">Kaydedildi</span>}
             <FormError message={error} />
             <button type="submit" disabled={disabled || busy || !dirty} className="btn-blue">
-              {busy ? "Saving" : "Publish"}
+              {busy ? "Kaydediliyor..." : "Yayınla"}
             </button>
           </div>
         </form>

@@ -22,9 +22,8 @@ import {
 import { createServer, request as httpRequest } from "node:http";
 import { dirname, extname, join, normalize } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
-import { buildEncodeArgs } from "../worker/lib/ffmpeg.mjs";
-import { pickRenditions } from "../worker/lib/ladder.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dataDir = join(root, "data");
@@ -355,6 +354,16 @@ function syncOwnerPrivileges() {
     db.prepare("DELETE FROM channels WHERE owner_id = ?").run(b.id);
     db.prepare("DELETE FROM profiles WHERE id = ?").run(b.id);
     db.prepare("DELETE FROM users WHERE id = ?").run(b.id);
+  }
+  // Clean up any abandoned 'uploading' video rows that have no stored source file on disk.
+  const stuck = db.prepare("SELECT id, owner_id, source_mime FROM videos WHERE status = 'uploading'").all();
+  for (const s of stuck) {
+    const extMap = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/x-matroska": "mkv" };
+    const ext = extMap[s.source_mime] ?? "mp4";
+    const diskFile = join(storageRoot, "videos", s.owner_id, s.id, `source.${ext}`);
+    if (!existsSync(diskFile)) {
+      db.prepare("DELETE FROM videos WHERE id = ?").run(s.id);
+    }
   }
   // Nobody is admin or verified unless their e-mail is the owner's e-mail.
   const email = ownerEmail();
@@ -693,10 +702,19 @@ function parseJsonCol(val, fallback) {
   }
 }
 
+function cleanStorageUrl(val) {
+  if (typeof val !== "string" || !val.trim()) return null;
+  const idx = val.indexOf("/storage/v1/object/public/");
+  if (idx >= 0) return val.slice(idx);
+  return val.trim();
+}
+
 function hydrateChannel(row) {
   if (!row) return null;
   return {
     ...row,
+    avatar_url: cleanStorageUrl(row.avatar_url),
+    banner_url: cleanStorageUrl(row.banner_url),
     verified: Boolean(row.verified),
     links: parseJsonCol(row.links, []),
   };
@@ -708,7 +726,7 @@ function hydrateVideoFeedRow(v) {
     id: v.id,
     title: v.title,
     duration_s: v.duration_s,
-    thumbnail_url: v.thumbnail_url,
+    thumbnail_url: cleanStorageUrl(v.thumbnail_url),
     hls_key: v.hls_key,
     preview_sprite_key: v.preview_sprite_key,
     published_at: v.published_at ?? v.created_at,
@@ -717,7 +735,7 @@ function hydrateVideoFeedRow(v) {
     channel_id: v.channel_id,
     channel_handle: ch?.handle ?? "channel",
     channel_name: ch?.name ?? "Channel",
-    channel_avatar_url: ch?.avatar_url ?? null,
+    channel_avatar_url: cleanStorageUrl(ch?.avatar_url ?? null),
     channel_verified: Boolean(ch?.verified),
     is_short: Boolean(v.is_short),
   };
@@ -840,7 +858,7 @@ async function readFormBody(req) {
 
 // 6. Supabase REST / Auth / Storage Request Handler -----------------------------------
 
-async function handleSupabaseApi(req, res, url, publicBaseUrl) {
+async function handleSupabaseApi(req, res, url) {
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       "access-control-allow-origin": "*",
@@ -849,6 +867,25 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
     });
     res.end();
     return true;
+  }
+
+  if ((url.pathname === "/api/oauth/me" || url.pathname === "/api/auth/me") && req.method === "GET" && req.headers.authorization) {
+    const me = currentUserFromReq(req);
+    if (!me) return sendJson(res, 401, { authenticated: false, error: "unauthorized" });
+    const p = db.prepare("SELECT * FROM profiles WHERE id = ?").get(me.id);
+    const ch = db.prepare("SELECT * FROM channels WHERE owner_id = ?").get(me.id);
+    return sendJson(res, 200, {
+      authenticated: true,
+      id: me.id,
+      email: me.email,
+      username: p?.username ?? me.email.split("@")[0],
+      display_name: p?.display_name ?? p?.username ?? me.email.split("@")[0],
+      avatar_url: cleanStorageUrl(p?.avatar_url),
+      role: p?.role ?? "user",
+      isAdmin: p?.role === "admin",
+      verified: Boolean(ch?.verified),
+      channel_handle: ch?.handle ?? null,
+    });
   }
 
   // Direct & HLS media paths
@@ -965,14 +1002,40 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
         return true;
       }
       mkdirSync(dirname(target), { recursive: true });
-      await new Promise((resolvePromise, rejectPromise) => {
-        const ws = createWriteStream(target);
-        req.pipe(ws);
-        ws.on("finish", resolvePromise);
-        ws.on("error", rejectPromise);
-        req.on("error", rejectPromise);
-      });
-      sendJson(res, 200, { Key: `${bucket}/${rel}`, Id: randomUUID() });
+      const contentType = String(req.headers["content-type"] ?? "");
+      if (contentType.toLowerCase().startsWith("multipart/form-data")) {
+        // @supabase/storage-js wraps Browser Blobs/Files (avatars, banners, thumbnails) in FormData.
+        // Extract the binary file field cleanly so multipart headers never corrupt the image!
+        const webReq = new Request("http://127.0.0.1/upload", {
+          method: req.method,
+          headers: { "content-type": contentType },
+          body: Readable.toWeb(req),
+          duplex: "half",
+        });
+        const form = await webReq.formData();
+        let fileBuf = null;
+        for (const [, val] of form.entries()) {
+          if (val && typeof val === "object" && typeof val.arrayBuffer === "function") {
+            fileBuf = Buffer.from(await val.arrayBuffer());
+            break;
+          }
+        }
+        if (!fileBuf) {
+          sendJson(res, 400, { error: "empty_upload", message: "Yüklenecek dosya bulunamadı." });
+          return true;
+        }
+        writeFileSync(target, fileBuf);
+      } else {
+        const append = String(req.headers["x-append"] ?? "") === "true";
+        await new Promise((resolvePromise, rejectPromise) => {
+          const ws = createWriteStream(target, { flags: append ? "a" : "w" });
+          req.pipe(ws);
+          ws.on("finish", resolvePromise);
+          ws.on("error", rejectPromise);
+          req.on("error", rejectPromise);
+        });
+      }
+      sendJson(res, 200, { Key: `${bucket}/${rel.replace(/\\/g, "/")}`, Id: randomUUID() });
       return true;
     }
   }
@@ -981,6 +1044,26 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
   if (url.pathname.startsWith("/auth/v1/")) {
     const sub = url.pathname.slice("/auth/v1".length);
 
+    // Direct OAuth /me endpoint for Bearer token consumers
+    if ((sub === "/me" || url.pathname === "/api/oauth/me") && req.method === "GET") {
+      const me = currentUserFromReq(req);
+      if (!me) return sendJson(res, 401, { error: "unauthorized", message: "Not signed in" });
+      const p = db.prepare("SELECT * FROM profiles WHERE id = ?").get(me.id);
+      const ch = db.prepare("SELECT * FROM channels WHERE owner_id = ?").get(me.id);
+      return sendJson(res, 200, {
+        id: me.id,
+        email: me.email,
+        username: p?.username ?? me.email.split("@")[0],
+        display_name: p?.display_name ?? p?.username ?? me.email.split("@")[0],
+        avatar_url: cleanStorageUrl(p?.avatar_url),
+        role: p?.role ?? "user",
+        verified: Boolean(ch?.verified),
+        channel_handle: ch?.handle ?? null,
+      });
+    }
+    if (sub === "/me" && req.method === "GET") {
+      // handled above
+    }
     if (sub === "/authorize" && req.method === "GET") {
       const redirectTo = url.searchParams.get("redirect_to") || `${requestOriginOf(req)}/auth/callback?next=/`;
       const codeChallenge = url.searchParams.get("code_challenge") || "";
@@ -988,13 +1071,18 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
       const clientId = getSetting("GOOGLE_CLIENT_ID");
       const clientSecret = getSetting("GOOGLE_CLIENT_SECRET");
 
-      if (clientId && clientSecret) {
+      if (clientId) {
         const state = randomUUID();
         oauthStates.set(state, { redirectTo, codeChallenge, reqOrigin, createdAt: Date.now() });
         const googleAuth = new URL("https://accounts.google.com/o/oauth2/v2/auth");
         googleAuth.searchParams.set("client_id", clientId);
         googleAuth.searchParams.set("redirect_uri", `${reqOrigin}/auth/v1/callback`);
-        googleAuth.searchParams.set("response_type", "code");
+        if (clientSecret) {
+          googleAuth.searchParams.set("response_type", "code");
+        } else {
+          googleAuth.searchParams.set("response_type", "token id_token");
+          googleAuth.searchParams.set("nonce", randomUUID());
+        }
         googleAuth.searchParams.set("scope", "openid email profile");
         googleAuth.searchParams.set("state", state);
         googleAuth.searchParams.set("prompt", "select_account");
@@ -1018,8 +1106,8 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
 <input type="hidden" name="return_to" value="${authorizeAgain.replace(/"/g, "&quot;")}">
 <label>Google Client ID</label>
 <input name="client_id" required placeholder="1234567890-xxxx.apps.googleusercontent.com">
-<label>Google Client Secret</label>
-<input name="client_secret" type="password" required placeholder="GOCSPX-...">
+<label>Google Client Secret (İsteğe bağlı)</label>
+<input name="client_secret" type="password" placeholder="GOCSPX-... (boş bırakılabilir)">
 <div class="row">
 <a class="back" href="/login">E-posta ile girişe dön</a>
 <button class="btn" type="submit">Kaydet ve Google'a Bağlan</button>
@@ -1038,7 +1126,7 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
       const cid = String(form.get("client_id") ?? "").trim();
       const csec = String(form.get("client_secret") ?? "").trim();
       const ret = String(form.get("return_to") ?? "/login");
-      if (cid && csec) {
+      if (cid) {
         setSetting("GOOGLE_CLIENT_ID", cid);
         setSetting("GOOGLE_CLIENT_SECRET", csec);
       }
@@ -1047,30 +1135,50 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
 
     if (sub === "/callback" && req.method === "GET") {
       const code = url.searchParams.get("code") || "";
+      const accessTokenFromQuery = url.searchParams.get("access_token") || "";
       const state = url.searchParams.get("state") || "";
+      // Implicit hash fragment bridge when only GOOGLE_CLIENT_ID (no secret) is configured
+      if (!code && !accessTokenFromQuery && !state) {
+        return sendHtml(
+          res,
+          200,
+          `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Giriş yapılıyor...</title></head><body><script>
+const h = new URLSearchParams(location.hash.slice(1));
+if (h.get("access_token") && h.get("state")) {
+  location.replace("/auth/v1/callback?access_token=" + encodeURIComponent(h.get("access_token")) + "&state=" + encodeURIComponent(h.get("state")));
+} else {
+  location.replace("/login?error=callback");
+}
+</script></body></html>`,
+        );
+      }
       const saved = oauthStates.get(state);
       oauthStates.delete(state);
-      if (!code || !saved) return sendRedirect(res, "/login?error=callback");
+      if ((!code && !accessTokenFromQuery) || !saved) return sendRedirect(res, "/login?error=callback");
 
       const clientId = getSetting("GOOGLE_CLIENT_ID");
       const clientSecret = getSetting("GOOGLE_CLIENT_SECRET");
       try {
-        const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
-          method: "POST",
-          headers: { "content-type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            code,
-            client_id: clientId,
-            client_secret: clientSecret,
-            redirect_uri: `${saved.reqOrigin}/auth/v1/callback`,
-            grant_type: "authorization_code",
-          }),
-        });
-        const tokenJson = await tokenRes.json();
-        if (!tokenRes.ok || !tokenJson.access_token) return sendRedirect(res, "/login?error=callback");
+        let googleAccessToken = accessTokenFromQuery;
+        if (!googleAccessToken) {
+          const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+            method: "POST",
+            headers: { "content-type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+              code,
+              client_id: clientId,
+              client_secret: clientSecret,
+              redirect_uri: `${saved.reqOrigin}/auth/v1/callback`,
+              grant_type: "authorization_code",
+            }),
+          });
+          const tokenJson = await tokenRes.json();
+          if (!tokenRes.ok || !tokenJson.access_token) return sendRedirect(res, "/login?error=callback");
+          googleAccessToken = tokenJson.access_token;
+        }
 
         const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
-          headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+          headers: { Authorization: `Bearer ${googleAccessToken}` },
         });
         const info = await infoRes.json();
         const email = String(info.email ?? "").trim().toLowerCase();
@@ -1320,7 +1428,7 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
         let width = args.width ? Number(args.width) : null;
         let height = args.height ? Number(args.height) : null;
         let durationS = args.duration_s ? Number(args.duration_s) : null;
-        let thumbUrl = args.thumbnail_url ?? v.thumbnail_url;
+        let thumbUrl = cleanStorageUrl(args.thumbnail_url ?? v.thumbnail_url);
 
         // Server-side FFmpeg fallback if the browser could not extract metadata/thumbnail (e.g. MKV)
         const videoDiskPath = join(storageRoot, "videos", me.id, v.id, `source.${ext}`);
@@ -1335,7 +1443,7 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
             thumbFile,
           ]);
           if (existsSync(thumbFile)) {
-            thumbUrl = `${publicBaseUrl}/storage/v1/object/public/thumbnails/${me.id}/${v.id}/thumb-1.webp`;
+            thumbUrl = `/storage/v1/object/public/thumbnails/${me.id}/${v.id}/thumb-1.webp`;
           }
         }
 
@@ -2242,18 +2350,47 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
       if (req.method === "PATCH" || req.method === "POST") {
         if (!me) return sendJson(res, 401, { message: "Unauthorized" });
         const body = await readJsonBody(req);
-        if ("display_name" in body) db.prepare("UPDATE profiles SET display_name = ? WHERE id = ?").run(body.display_name, me.id);
+        if ("username" in body && typeof body.username === "string") {
+          const uname = body.username.trim().toLowerCase();
+          if (isGekdake(uname) && !isOwnerUserId(me.id)) {
+            return sendJson(res, 400, { code: "23505", message: "username_taken" });
+          }
+          const conflict = db.prepare("SELECT id FROM profiles WHERE username = ? AND id <> ?").get(uname, me.id);
+          if (conflict) return sendJson(res, 400, { code: "23505", message: "username_taken" });
+          db.prepare("UPDATE profiles SET username = ? WHERE id = ?").run(uname, me.id);
+        }
+        if ("display_name" in body) {
+          const dname = String(body.display_name ?? "").trim();
+          if (isGekdake(dname) && !isOwnerUserId(me.id)) {
+            return sendJson(res, 400, { code: "23505", message: "username_taken" });
+          }
+          db.prepare("UPDATE profiles SET display_name = ? WHERE id = ?").run(dname, me.id);
+        }
         if ("bio" in body) db.prepare("UPDATE profiles SET bio = ? WHERE id = ?").run(body.bio, me.id);
         if ("avatar_url" in body) {
-          db.prepare("UPDATE profiles SET avatar_url = ? WHERE id = ?").run(body.avatar_url, me.id);
-          db.prepare("UPDATE channels SET avatar_url = ? WHERE owner_id = ?").run(body.avatar_url, me.id);
+          const cleanAv = cleanStorageUrl(body.avatar_url);
+          db.prepare("UPDATE profiles SET avatar_url = ? WHERE id = ?").run(cleanAv, me.id);
+          db.prepare("UPDATE channels SET avatar_url = ? WHERE owner_id = ?").run(cleanAv, me.id);
         }
         const updated = db.prepare("SELECT * FROM profiles WHERE id = ?").get(me.id);
-        return answerRows(updated ? [{ ...updated, onboarded: Boolean(updated.onboarded) }] : []);
+        return answerRows(
+          updated ? [{ ...updated, avatar_url: cleanStorageUrl(updated.avatar_url), onboarded: Boolean(updated.onboarded) }] : [],
+        );
       }
       const id = eq("id");
       const r = id ? db.prepare("SELECT * FROM profiles WHERE id = ?").get(id) : null;
-      return answerRows(r ? [{ ...r, onboarded: Boolean(r.onboarded), email_placeholder: Boolean(r.email_placeholder) }] : []);
+      return answerRows(
+        r
+          ? [
+              {
+                ...r,
+                avatar_url: cleanStorageUrl(r.avatar_url),
+                onboarded: Boolean(r.onboarded),
+                email_placeholder: Boolean(r.email_placeholder),
+              },
+            ]
+          : [],
+      );
     }
 
     if (table === "channels") {
@@ -2269,8 +2406,8 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
         }
         if ("description" in body) db.prepare("UPDATE channels SET description = ? WHERE owner_id = ?").run(body.description, me.id);
         if ("links" in body) db.prepare("UPDATE channels SET links = ? WHERE owner_id = ?").run(JSON.stringify(body.links ?? []), me.id);
-        if ("banner_url" in body) db.prepare("UPDATE channels SET banner_url = ? WHERE owner_id = ?").run(body.banner_url, me.id);
-        if ("avatar_url" in body) db.prepare("UPDATE channels SET avatar_url = ? WHERE owner_id = ?").run(body.avatar_url, me.id);
+        if ("banner_url" in body) db.prepare("UPDATE channels SET banner_url = ? WHERE owner_id = ?",).run(cleanStorageUrl(body.banner_url), me.id);
+        if ("avatar_url" in body) db.prepare("UPDATE channels SET avatar_url = ? WHERE owner_id = ?",).run(cleanStorageUrl(body.avatar_url), me.id);
         const c = db.prepare("SELECT * FROM channels WHERE owner_id = ?").get(me.id);
         return answerRows(c ? [hydrateChannel(c)] : []);
       }
@@ -2400,7 +2537,7 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
 
 // 7. Start Gateway + Cloudflare HTTPS Tunnel + Next.js Production Server --------------
 
-let publicUrl = `http://localhost:${GATEWAY_PORT}`;
+let publicUrl = process.env.PUBLIC_URL?.trim() || `http://localhost:${GATEWAY_PORT}`;
 
 const gateway = createServer(async (req, res) => {
   try {
@@ -2512,7 +2649,7 @@ const nextEnv = {
   PORT: String(NEXT_PORT),
   NEXT_PUBLIC_SUPABASE_URL: localGatewayUrl,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_youtube_online_builtin",
-  MEDIA_PUBLIC_URL: publicUrl,
+  MEDIA_PUBLIC_URL: "",
   SITE_URL: publicUrl,
   NO_PROXY: "127.0.0.1,localhost",
   no_proxy: "127.0.0.1,localhost",

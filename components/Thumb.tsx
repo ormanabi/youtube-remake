@@ -12,9 +12,11 @@ import Image from "next/image";
  * as the encoder made them (small WebP, 640 wide).
  */
 export function Thumb({ src, alt, sizes, eager = false, className = "" }: { src: string; alt: string; sizes: string; eager?: boolean; className?: string }) {
+  const idx = src.indexOf("/storage/v1/object/public/");
+  const cleanSrc = idx >= 0 ? src.slice(idx) : src;
   return (
     <Image
-      src={src}
+      src={cleanSrc}
       alt={alt}
       fill
       sizes={sizes}

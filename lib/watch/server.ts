@@ -40,11 +40,12 @@ export async function mediaContext(): Promise<MediaContext> {
             // Direct uploads store keys under "direct/<ownerId>/<videoId>/<file>".
             const clean = key.replace(/^direct\//, "");
             if (/\.(webp|jpe?g|png)$/i.test(clean)) {
-              return supabase.storage.from("thumbnails").getPublicUrl(clean).data.publicUrl;
+              const pub = supabase.storage.from("thumbnails").getPublicUrl(clean).data.publicUrl;
+              return pub.replace(/^http:\/\/127\.0\.0\.1:\d+/i, "");
             }
             const { data, error } = await supabase.storage.from("videos").createSignedUrl(clean, expiresIn);
             if (error || !data?.signedUrl) throw new Error(error?.message || "sign_failed");
-            return data.signedUrl;
+            return data.signedUrl.replace(/^http:\/\/127\.0\.0\.1:\d+/i, "");
           },
         }
       : null;

@@ -9,8 +9,9 @@ import {
   accountErrorText,
   normalizeUsername,
 } from "@/lib/accounts/validation";
+import { useSession } from "@/lib/store/session";
 import { createClient } from "@/lib/supabase/client";
-import { Avatar } from "../Avatar";
+import { Avatar, normalizeStorageUrl } from "../Avatar";
 import { FormError, TextField } from "../auth/fields";
 import { useUsernameCheck, usernameNote } from "../auth/useUsernameCheck";
 import { DeleteAccount } from "./DeleteAccount";
@@ -65,13 +66,15 @@ export function SettingsForm({ profile, disabled }: { profile: SettingsProfile; 
     setAvatarBusy(true);
     try {
       const blob = await resizeAvatar(file);
-      const url = await uploadAvatar(supabase, profile.id, blob);
+      const rawUrl = await uploadAvatar(supabase, profile.id, blob);
+      const url = normalizeStorageUrl(rawUrl) ?? rawUrl;
       const { error } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", profile.id);
       if (error) throw new Error(error.message);
       setAvatarUrl(url);
+      useSession.setState((s) => (s.user ? { user: { ...s.user, avatarUrl: url } } : s));
       router.refresh();
     } catch (e) {
-      setAvatarError(e instanceof Error ? e.message : "Upload failed.");
+      setAvatarError(e instanceof Error ? e.message : "Fotoğraf yüklenemedi.");
     } finally {
       setAvatarBusy(false);
       if (fileInput.current) fileInput.current.value = "";
@@ -87,6 +90,7 @@ export function SettingsForm({ profile, disabled }: { profile: SettingsProfile; 
     setAvatarBusy(false);
     if (error) return setAvatarError(error.message);
     setAvatarUrl(null);
+    useSession.setState((s) => (s.user ? { user: { ...s.user, avatarUrl: null } } : s));
     router.refresh();
   }
 
@@ -114,13 +118,18 @@ export function SettingsForm({ profile, disabled }: { profile: SettingsProfile; 
       // 23505 is a unique violation: someone took the name in the meantime.
       return setError(error.code === "23505" ? accountErrorText("username_taken") : accountErrorText(error.message));
     }
+    useSession.setState((s) =>
+      s.user
+        ? { user: { ...s.user, displayName: displayName.trim() || s.user.displayName, username: normalizeUsername(username) } }
+        : s,
+    );
     setSaved(true);
     router.refresh();
   }
 
   return (
     <div>
-      <Section title="Picture" description="PNG, JPG or WebP, up to 2 MB. Cropped to a square.">
+      <Section title="Profil fotoğrafı" description="PNG, JPG veya WebP, en fazla 2 MB. Otomatik olarak kareye kırpılır.">
         <div className="flex items-center gap-6">
           <Avatar name={displayName || profile.username} url={avatarUrl} size={96} />
           <div className="flex flex-wrap gap-2">
@@ -137,11 +146,11 @@ export function SettingsForm({ profile, disabled }: { profile: SettingsProfile; 
               onClick={() => fileInput.current?.click()}
               className="btn-blue"
             >
-              {avatarBusy ? "Uploading" : "Change"}
+              {avatarBusy ? "Yükleniyor..." : "Değiştir"}
             </button>
             {avatarUrl && (
               <button type="button" disabled={disabled || avatarBusy} onClick={removeAvatar} className="btn-text">
-                Remove
+                Kaldır
               </button>
             )}
           </div>
@@ -150,33 +159,33 @@ export function SettingsForm({ profile, disabled }: { profile: SettingsProfile; 
       </Section>
 
       <form onSubmit={save}>
-        <Section title="Name and username" description="Your name and username are public.">
+        <Section title="Ad ve kullanıcı adı" description="Adınız ve kullanıcı adınız herkese açıktır.">
           <div className="max-w-[440px] space-y-5">
             <TextField
-              label="Name"
+              label="Görünen ad"
               value={displayName}
               maxLength={DISPLAY_NAME_MAX}
               disabled={disabled}
               onChange={(e) => setDisplayName(e.target.value)}
             />
             <TextField
-              label="Username"
+              label="Kullanıcı adı"
               autoCapitalize="none"
               spellCheck={false}
               maxLength={25}
               value={username}
               disabled={disabled}
               onChange={(e) => setUsername(e.target.value)}
-              hint={normalizeUsername(username) === profile.username ? "Your current username" : note.hint}
+              hint={normalizeUsername(username) === profile.username ? "Mevcut kullanıcı adınız" : note.hint}
               error={note.error}
             />
           </div>
         </Section>
 
-        <Section title="About" description="Tell viewers about yourself.">
+        <Section title="Hakkında" description="İzleyicilere kendinizden bahsedin.">
           <div className="max-w-[560px]">
             <textarea
-              aria-label="Bio"
+              aria-label="Hakkında"
               className="field min-h-[120px] text-[14px]"
               maxLength={BIO_MAX}
               value={bio}
@@ -190,15 +199,15 @@ export function SettingsForm({ profile, disabled }: { profile: SettingsProfile; 
         </Section>
 
         <div className="flex items-center justify-end gap-4 py-4">
-          {saved && !dirty && <span className="text-[14px] text-text-2">Saved</span>}
+          {saved && !dirty && <span className="text-[14px] text-text-2">Kaydedildi</span>}
           <FormError message={error} />
           <button type="submit" disabled={disabled || busy || !dirty} className="btn-blue">
-            {busy ? "Saving" : "Save"}
+            {busy ? "Kaydediliyor..." : "Kaydet"}
           </button>
         </div>
       </form>
 
-      <Section title="Delete account" description="Removes your profile, picture and sign in for good.">
+      <Section title="Hesabı sil" description="Profilinizi, fotoğrafınızı ve giriş bilgilerinizi kalıcı olarak kaldırır.">
         <DeleteAccount userId={profile.id} username={profile.username} disabled={disabled} />
       </Section>
     </div>

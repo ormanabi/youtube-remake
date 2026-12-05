@@ -11,17 +11,15 @@ import {
   dayTitle,
   likeShare,
   percent,
-  RANGE_LABELS,
   SOURCE_LABELS,
-  viewsText,
   type HourPoint,
 } from "@/lib/stats/rules";
 import type { VideoAnalytics } from "@/lib/stats/types";
 import { watchHours } from "@/lib/studio/types";
 import { BarChart, LineChart } from "./Charts";
-import { BackTitle, Card, RangePicker, RealtimeCard, Tile, Tiles } from "./Parts";
+import { BackTitle, Card, RangePicker, RealtimeCard, Tile, Tiles, TR_RANGES, trViewsText } from "./Parts";
 
-const n = (v: number) => Math.max(0, Math.floor(v)).toLocaleString("en-US");
+const n = (v: number) => Math.max(0, Math.floor(v)).toLocaleString("tr-TR");
 
 /** /studio/video/<id>/analytics: one video's numbers, the 2020 "Video analytics". */
 export function VideoAnalyticsView({ data, realtime, live }: { data: VideoAnalytics; realtime: HourPoint[]; live: boolean }) {
@@ -36,7 +34,7 @@ export function VideoAnalyticsView({ data, realtime, live }: { data: VideoAnalyt
   return (
     <div data-video-analytics={video.id}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-        <BackTitle href="/studio/content" label="Back to channel content" title="Video analytics" />
+        <BackTitle href="/studio/content" label="Kanal içeriğine dön" title="Video analizleri" />
         <RangePicker range={data.range} from={data.from} to={data.to} />
       </div>
 
@@ -56,10 +54,10 @@ export function VideoAnalyticsView({ data, realtime, live }: { data: VideoAnalyt
           </p>
           <p className="mt-1 flex flex-wrap gap-x-4 text-[13px]">
             <Link href={`/studio/video/${video.id}/edit`} className="font-medium uppercase text-[var(--studio-accent)] hover:underline">
-              Details
+              Ayrıntılar
             </Link>
             <Link href={video.isShort ? `/shorts/${video.id}` : `/watch?v=${video.id}`} className="font-medium uppercase text-[var(--studio-accent)] hover:underline">
-              View on sloptube
+              Videoyu izle
             </Link>
           </p>
         </div>
@@ -68,50 +66,50 @@ export function VideoAnalyticsView({ data, realtime, live }: { data: VideoAnalyt
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <Tiles>
-            <Tile name="views" label="Views" value={n(totals.views)} note={`${n(totals.viewers)} unique viewers`} />
-            <Tile name="watch" label="Watch time (hours)" value={watchHours(totals.watchS)} />
-            <Tile name="duration" label="Average view duration" value={clock(avg)} note={avgPct === null ? undefined : `${percent(avgPct)} of the video`} />
+            <Tile name="views" label="Görüntüleme" value={n(totals.views)} note={`${n(totals.viewers)} tekil izleyici`} />
+            <Tile name="watch" label="İzlenme süresi (saat)" value={watchHours(totals.watchS)} />
+            <Tile name="duration" label="Ortalama izlenme süresi" value={clock(avg)} note={avgPct === null ? undefined : `videonun ${percent(avgPct)} kadarı`} />
           </Tiles>
 
-          <Card title="Views" hint={RANGE_LABELS[data.range]} name="views-chart">
+          <Card title="Görüntüleme" hint={TR_RANGES[data.range]} name="views-chart">
             <LineChart
-              label="Views per day"
-              points={daily.map((d) => ({ label: dayLabel(d.day), value: d.views, title: dayTitle(d.day), text: viewsText(d.views) }))}
+              label="Günlük görüntüleme"
+              points={daily.map((d) => ({ label: dayLabel(d.day), value: d.views, title: dayTitle(d.day), text: trViewsText(d.views) }))}
             />
           </Card>
 
-          <Card title="Watch time (hours)" hint={RANGE_LABELS[data.range]} name="watch-chart">
+          <Card title="İzlenme süresi (saat)" hint={TR_RANGES[data.range]} name="watch-chart">
             <BarChart
-              label="Watch time in hours per day"
+              label="Günlük saat cinsinden izlenme süresi"
               tickFormat={(v) => compact(v)}
-              points={daily.map((d) => ({ label: dayLabel(d.day), value: d.watchS / 3600, title: dayTitle(d.day), text: `${watchHours(d.watchS)} hours` }))}
+              points={daily.map((d) => ({ label: dayLabel(d.day), value: d.watchS / 3600, title: dayTitle(d.day), text: `${watchHours(d.watchS)} saat` }))}
             />
           </Card>
 
           <Card
-            title="Audience retention"
+            title="Kitleyi elde tutma"
             hint={
               curve.length
-                ? `How many viewers were still watching at each point, out of ${n(retention.viewers)}`
-                : "How many viewers were still watching at each point"
+                ? `Toplam ${n(retention.viewers)} izleyiciden her noktada kaç kişinin izlemeye devam ettiği`
+                : "Her noktada kaç izleyicinin izlemeye devam ettiği"
             }
             name="retention"
           >
             {curve.length === 0 || !video.durationS ? (
               <p className="py-6 text-center text-[14px] text-text-2" data-retention-empty>
-                Not enough watching in this period to draw the curve yet.
+                Bu dönemde grafiği çizmek için henüz yeterli izlenme verisi yok.
               </p>
             ) : (
               <LineChart
-                label="Audience retention: share of viewers still watching at each 5% of the video"
+                label="Kitleyi elde tutma oranı"
                 max={100}
                 whole
                 tickFormat={(v) => `${v}%`}
                 points={curve.map((p) => ({
                   label: clock(((video.durationS ?? 0) * p.at) / 100),
                   value: p.share,
-                  title: p.at === 100 ? `The end (${clock(video.durationS ?? 0)})` : `${clock(((video.durationS ?? 0) * p.at) / 100)} (${p.at}%)`,
-                  text: `${percent(p.share)} still watching`,
+                  title: p.at === 100 ? `Bitiş (${clock(video.durationS ?? 0)})` : `${clock(((video.durationS ?? 0) * p.at) / 100)} (%${p.at})`,
+                  text: `${percent(p.share)} izlemeye devam ediyor`,
                 }))}
               />
             )}
@@ -121,24 +119,24 @@ export function VideoAnalyticsView({ data, realtime, live }: { data: VideoAnalyt
         <div className="space-y-6">
           <RealtimeCard initial={realtime} videoId={video.id} live={live} />
 
-          <Card title="Engagement" hint={RANGE_LABELS[data.range]} name="engagement">
+          <Card title="Etkileşim" hint={TR_RANGES[data.range]} name="engagement">
             <div className="flex justify-between py-2 text-[14px]">
-              <span className="text-text-2">Likes</span>
+              <span className="text-text-2">Beğeni</span>
               <span className="text-text" data-likes>
                 {n(totals.likes)}
               </span>
             </div>
             <div className="flex justify-between border-t border-divider py-2 text-[14px]">
-              <span className="text-text-2">Dislikes</span>
+              <span className="text-text-2">Beğenmeme</span>
               <span className="text-text" data-dislikes>
                 {n(totals.dislikes)}
               </span>
             </div>
             <div className="border-t border-divider py-2 text-[14px]">
               <div className="flex justify-between">
-                <span className="text-text-2">Likes (vs. dislikes)</span>
+                <span className="text-text-2">Beğeni oranı</span>
                 <span className="text-text" data-like-share>
-                  {share === null ? "None yet" : percent(share)}
+                  {share === null ? "Henüz yok" : percent(share)}
                 </span>
               </div>
               {share !== null && (
@@ -148,7 +146,7 @@ export function VideoAnalyticsView({ data, realtime, live }: { data: VideoAnalyt
               )}
             </div>
             <div className="flex justify-between border-t border-divider py-2 text-[14px]">
-              <span className="text-text-2">Comments</span>
+              <span className="text-text-2">Yorum</span>
               <span className="text-text" data-comments>
                 {n(totals.comments)}
               </span>
@@ -157,7 +155,7 @@ export function VideoAnalyticsView({ data, realtime, live }: { data: VideoAnalyt
 
           {/* Only when the view pings carried a source; no made up rows. */}
           {sources.length > 0 && (
-            <Card title="Traffic sources" hint={`How viewers found this video, ${RANGE_LABELS[data.range].toLowerCase()}`} name="sources">
+            <Card title="Trafik kaynakları" hint={`İzleyicilerin bu videoyu bulma şekli, ${TR_RANGES[data.range].toLowerCase()}`} name="sources">
               <ul className="space-y-3" data-sources>
                 {sources.map((s) => (
                   <li key={s.source} data-source={s.source}>

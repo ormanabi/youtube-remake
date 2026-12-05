@@ -12,14 +12,14 @@ async function SettingsGate() {
   return (
     <StudioPage>
       <div data-studio-state="settings">
-        <StudioHeader title="Settings" />
+        <StudioHeader title="Ayarlar" />
         <Suspense fallback={null}>
           <Announcements />
         </Suspense>
         <div className="rounded-[2px] bg-surface px-6 py-12 text-center shadow-[0_0_0_1px_var(--divider)]">
-          <p className="text-[16px] text-text">Channel settings arrive in a later feature</p>
+          <p className="text-[16px] text-text">Kanal ayarları</p>
           <p className="mt-2 text-[14px] text-text-2">
-            Upload defaults, permissions and more will live here. The default comments setting is in Comments for now.
+            Varsayılan yorum ayarını Yorumlar sekmesinden, kanal bilgilerinizi ise Özelleştirme sekmesinden yönetebilirsiniz.
           </p>
         </div>
       </div>

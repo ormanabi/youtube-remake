@@ -31,9 +31,9 @@ async function DashboardGate() {
         <StudioPage wide>
           <div data-studio-state="ready">
             {state.preview && <PreviewNotice />}
-            <StudioHeader title="Channel dashboard">
+            <StudioHeader title="Kanal kontrol paneli">
               <Link href="/upload" className="btn-blue">
-                Upload videos
+                Video yükle
               </Link>
             </StudioHeader>
             <Dashboard overview={state.overview} />

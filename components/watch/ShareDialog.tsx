@@ -73,9 +73,9 @@ export function ShareDialog({ videoId, onClose, path, title = "" }: { videoId: s
         >
           <div className="flex items-center justify-between px-6 pt-5">
             <h2 id="share-title" className="text-[16px] font-normal text-text">
-              Share
+              Paylaş
             </h2>
-            <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 grid h-10 w-10 place-items-center text-icon">
+            <button type="button" aria-label="Kapat" onClick={onClose} className="-mr-2 grid h-10 w-10 place-items-center text-icon">
               <CloseIcon className="h-6 w-6" />
             </button>
           </div>
@@ -113,11 +113,11 @@ export function ShareDialog({ videoId, onClose, path, title = "" }: { videoId: s
                 type="button"
                 data-share-copy
                 onClick={async () => {
-                  if (await copyText(link, inputRef.current)) setToast("Link copied to clipboard");
+                  if (await copyText(link, inputRef.current)) setToast("Bağlantı panoya kopyalandı");
                 }}
                 className="h-9 shrink-0 px-4 text-[14px] font-medium uppercase text-link hover:bg-hover"
               >
-                Copy
+                Kopyala
               </button>
             </div>
           </div>
@@ -130,7 +130,7 @@ export function ShareDialog({ videoId, onClose, path, title = "" }: { videoId: s
               data-share-start
               className="h-4 w-4 accent-[var(--link)]"
             />
-            Start at <span className="text-text-2">{formatTime(at)}</span>
+            Şu süreden başlat: <span className="text-text-2">{formatTime(at)}</span>
           </label>
           )}
         </div>

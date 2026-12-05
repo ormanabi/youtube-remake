@@ -82,7 +82,7 @@ export function NotificationsBell() {
 
   return (
     <Menu
-      label={badge ? `Notifications, ${unread} new` : "Notifications"}
+      label={badge ? `Bildirimler, ${unread} yeni` : "Bildirimler"}
       width={480}
       onOpen={opened}
       buttonClassName="relative hidden h-10 w-10 place-items-center rounded-full text-icon hover:bg-hover sm:grid"
@@ -103,7 +103,7 @@ export function NotificationsBell() {
       {(close) => (
         <div data-notifications={items ? items.length : "loading"}>
           <div className="flex h-12 items-center border-b border-divider px-4 text-[16px] leading-[22px] text-text">
-            Notifications
+            Bildirimler
           </div>
           <div className="max-h-[min(640px,calc(100dvh-140px))] overflow-y-auto">
             {!items && !failed && (
@@ -117,13 +117,13 @@ export function NotificationsBell() {
                 ))}
               </div>
             )}
-            {failed && !items && <p className="px-4 py-6 text-[14px] text-text-2">Couldn&apos;t load your notifications.</p>}
+            {failed && !items && <p className="px-4 py-6 text-[14px] text-text-2">Bildirimleriniz yüklenemedi.</p>}
             {items && items.length === 0 && (
               <div className="flex flex-col items-center px-8 py-12 text-center">
                 <BellIcon className="h-[72px] w-[72px] text-text-3" />
-                <p className="mt-4 text-[16px] font-medium text-text">Your notifications live here</p>
+                <p className="mt-4 text-[16px] font-medium text-text">Bildirimleriniz burada görünür</p>
                 <p className="mt-2 text-[14px] leading-5 text-text-2">
-                  Subscribe to channels and turn their bell on to hear about new uploads.
+                  Yeni yüklemelerden haberdar olmak için kanallara abone olup bildirim zilini açın.
                 </p>
               </div>
             )}
@@ -143,7 +143,7 @@ export function NotificationsBell() {
                   <Avatar name={v.channel.name} url={v.channel.avatarUrl} size={48} />
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-3 text-[14px] leading-5 text-text">
-                      {v.channel.name} uploaded: {v.title}
+                      {v.channel.name} yeni video yükledi: {v.title}
                     </span>
                     <span className="mt-1 block text-[13px] leading-[18px] text-text-2">{timeAgo(v.publishedAt, now || Date.now())}</span>
                   </span>

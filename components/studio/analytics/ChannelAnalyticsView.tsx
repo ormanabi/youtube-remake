@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { compact } from "@/lib/stats/chart";
-import { clock, dayLabel, dayTitle, RANGE_LABELS, signed, viewsText, type HourPoint } from "@/lib/stats/rules";
+import { clock, dayLabel, dayTitle, signed, type HourPoint } from "@/lib/stats/rules";
 import type { ChannelAnalytics } from "@/lib/stats/types";
 import { watchHours } from "@/lib/studio/types";
 import { SnipsIcon } from "../../icons";
 import { BarChart, LineChart } from "./Charts";
-import { Card, RangePicker, RealtimeCard, Tile, Tiles } from "./Parts";
+import { Card, RangePicker, RealtimeCard, Tile, Tiles, TR_RANGES, trViewsText } from "./Parts";
 
-const n = (v: number) => Math.max(0, Math.floor(v)).toLocaleString("en-US");
+const n = (v: number) => Math.max(0, Math.floor(v)).toLocaleString("tr-TR");
 const hours = (s: number) => Math.max(0, s) / 3600;
 
 /** /studio/analytics: the 2020 "Channel analytics" overview. */
@@ -19,7 +19,7 @@ export function ChannelAnalyticsView({ data, realtime, live }: { data: ChannelAn
   return (
     <div data-channel-analytics={data.range}>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-[24px] font-normal leading-8 text-text">Channel analytics</h1>
+        <h1 className="text-[24px] font-normal leading-8 text-text">Kanal analizleri</h1>
         <RangePicker range={data.range} from={data.from} to={data.to} />
       </div>
 
@@ -27,48 +27,48 @@ export function ChannelAnalyticsView({ data, realtime, live }: { data: ChannelAn
         <div className="min-w-0 space-y-6">
           <div>
             <p className="mb-3 text-[15px] text-text">
-              Your channel got <span className="font-medium">{viewsText(totals.views)}</span> in the {RANGE_LABELS[data.range].toLowerCase()}
+              Kanalınız {TR_RANGES[data.range].toLowerCase()} içinde <span className="font-medium">{trViewsText(totals.views)}</span> aldı
             </p>
             <Tiles>
-              <Tile name="views" label="Views" value={n(totals.views)} />
-              <Tile name="watch" label="Watch time (hours)" value={watchHours(totals.watchS)} />
-              <Tile name="subscribers" label="Subscribers" value={signed(net)} note={`${n(totals.subsGained)} gained, ${n(totals.subsLost)} lost`} />
-              <Tile name="audience" label="Estimated audience" value={n(totals.viewers)} note="Unique viewers" />
+              <Tile name="views" label="Görüntüleme" value={n(totals.views)} />
+              <Tile name="watch" label="İzlenme süresi (saat)" value={watchHours(totals.watchS)} />
+              <Tile name="subscribers" label="Aboneler" value={signed(net)} note={`${n(totals.subsGained)} kazanılan, ${n(totals.subsLost)} kaybedilen`} />
+              <Tile name="audience" label="Tahmini kitle" value={n(totals.viewers)} note="Tekil izleyiciler" />
             </Tiles>
           </div>
 
-          <Card title="Views" hint="Counted views per day" name="views-chart">
+          <Card title="Görüntüleme" hint="Günlük sayılan görüntülemeler" name="views-chart">
             <LineChart
-              label="Views per day"
-              points={daily.map((d) => ({ label: dayLabel(d.day), value: d.views, title: dayTitle(d.day), text: viewsText(d.views) }))}
+              label="Günlük görüntüleme"
+              points={daily.map((d) => ({ label: dayLabel(d.day), value: d.views, title: dayTitle(d.day), text: trViewsText(d.views) }))}
             />
           </Card>
 
-          <Card title="Watch time (hours)" hint="Hours watched per day" name="watch-chart">
+          <Card title="İzlenme süresi (saat)" hint="Günlük izlenen saat" name="watch-chart">
             <BarChart
-              label="Watch time in hours per day"
+              label="Günlük saat cinsinden izlenme süresi"
               tickFormat={(v) => compact(v)}
               points={daily.map((d) => ({
                 label: dayLabel(d.day),
                 value: hours(d.watchS),
                 title: dayTitle(d.day),
-                text: `${watchHours(d.watchS)} hours`,
+                text: `${watchHours(d.watchS)} saat`,
               }))}
             />
           </Card>
 
-          <Card title="Top videos" hint={`By views, ${RANGE_LABELS[data.range].toLowerCase()}`} name="top">
+          <Card title="En çok izlenen videolar" hint={`Görüntülemeye göre, ${TR_RANGES[data.range].toLowerCase()}`} name="top">
             {top.length === 0 ? (
               <p className="py-6 text-center text-[14px] text-text-2" data-top-empty>
-                No views in this period yet.
+                Bu dönemde henüz görüntüleme yok.
               </p>
             ) : (
               <ol className="-mx-6" data-top-videos>
                 <li className="hidden grid-cols-[32px_minmax(0,1fr)_110px_110px] gap-4 border-b border-divider px-6 pb-2 text-[12px] text-text-2 sm:grid">
                   <span />
                   <span>Video</span>
-                  <span className="text-right">Views</span>
-                  <span className="text-right">Watch time (hours)</span>
+                  <span className="text-right">Görüntüleme</span>
+                  <span className="text-right">İzlenme süresi (saat)</span>
                 </li>
                 {top.map((v, i) => (
                   <li
@@ -95,7 +95,7 @@ export function ChannelAnalyticsView({ data, realtime, live }: { data: ChannelAn
                     </Link>
                     <span className="text-right text-[13px] text-text" data-top-views>
                       {n(v.views)}
-                      <span className="text-text-2 sm:hidden"> views</span>
+                      <span className="text-text-2 sm:hidden"> görüntüleme</span>
                     </span>
                     <span className="hidden text-right text-[13px] text-text sm:block">{watchHours(v.watchS)}</span>
                   </li>
@@ -107,17 +107,17 @@ export function ChannelAnalyticsView({ data, realtime, live }: { data: ChannelAn
 
         <div className="space-y-6">
           <RealtimeCard initial={realtime} live={live} />
-          <Card title="Subscribers" hint={RANGE_LABELS[data.range]} name="subscribers">
+          <Card title="Aboneler" hint={TR_RANGES[data.range]} name="subscribers">
             <p className="text-[26px] leading-8 text-text" data-current-subscribers>
               {n(data.channel?.subscribers ?? 0)}
             </p>
-            <p className="mb-3 text-[12px] text-text-2">Current subscribers</p>
+            <p className="mb-3 text-[12px] text-text-2">Mevcut aboneler</p>
             <div className="flex justify-between border-t border-divider py-2 text-[14px]">
-              <span className="text-text-2">Gained</span>
+              <span className="text-text-2">Kazanılan</span>
               <span className="text-text">{n(totals.subsGained)}</span>
             </div>
             <div className="flex justify-between border-t border-divider py-2 text-[14px]">
-              <span className="text-text-2">Lost</span>
+              <span className="text-text-2">Kaybedilen</span>
               <span className="text-text">{n(totals.subsLost)}</span>
             </div>
           </Card>

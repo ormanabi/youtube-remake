@@ -1,7 +1,7 @@
 // Filled icons in the Material style used by the 2019 to 2020 YouTube layout.
 // Paths are from Google's Material Icons (Apache License 2.0).
 
-import { MARK_BLOB, MARK_VIEWBOX, MARK_WAVE, SNIPS_DROP, SNIPS_WAVE } from "@/lib/brand";
+import { MARK_BLOB, MARK_VIEWBOX, MARK_WAVE } from "@/lib/brand";
 
 type IconProps = { className?: string };
 
@@ -143,12 +143,18 @@ export const EditIcon = icon(
 );
 export const ArrowDropDownIcon = icon("M7 10l5 5 5-5z");
 export const ArrowDropUpIcon = icon("M7 14l5-5 5 5z");
-/** The Shorts mark in outline, for the guide. */
+/** The Shorts mark in outline, with a centered play triangle. */
 export function SnipsIcon({ className }: IconProps) {
   return (
-    <svg viewBox={MARK_VIEWBOX} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
-      <path d={SNIPS_DROP} strokeWidth="1.6" />
-      <path d={SNIPS_WAVE} fill="currentColor" stroke="none" />
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden className={className}>
+      <path
+        d="M17.77 10.32l-1.2-.5L18 9.06a3.74 3.74 0 0 0-3.5-6.62L6 6.94a3.74 3.74 0 0 0 .23 6.74l1.2.49L6 14.93a3.75 3.75 0 0 0 3.5 6.63l8.5-4.5a3.74 3.74 0 0 0-.23-6.74z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M10 9.35L15 12l-5 2.65V9.35z" fill="currentColor" />
     </svg>
   );
 }
@@ -166,12 +172,15 @@ export function LogoMark({ className }: IconProps) {
   );
 }
 
-/** The Shorts mark (short vertical videos): red capsule with play triangle. */
+/** The Shorts mark (short vertical videos): red capsule with centered play triangle. */
 export function SnipsMark({ className }: IconProps) {
   return (
-    <svg viewBox={MARK_VIEWBOX} className={className} aria-hidden>
-      <path d={SNIPS_DROP} fill="var(--mark)" />
-      <path d={SNIPS_WAVE} fill="#fff" />
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path
+        d="M17.77 10.32l-1.2-.5L18 9.06a3.74 3.74 0 0 0-3.5-6.62L6 6.94a3.74 3.74 0 0 0 .23 6.74l1.2.49L6 14.93a3.75 3.75 0 0 0 3.5 6.63l8.5-4.5a3.74 3.74 0 0 0-.23-6.74z"
+        fill="var(--mark)"
+      />
+      <path d="M10 9.35L15 12l-5 2.65V9.35z" fill="#fff" />
     </svg>
   );
 }

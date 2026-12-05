@@ -22,9 +22,9 @@ async function ContentGate({ trash }: { trash: boolean }) {
         <StudioPage wide>
           <div data-studio-state="ready">
             {state.preview && <PreviewNotice />}
-            <StudioHeader title="Channel content">
+            <StudioHeader title="Kanal içeriği">
               <Link href="/upload" className="btn-blue">
-                Upload videos
+                Video yükle
               </Link>
             </StudioHeader>
             {/* useSearchParams in ContentView needs its own boundary. */}

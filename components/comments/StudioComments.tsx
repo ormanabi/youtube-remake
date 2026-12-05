@@ -11,9 +11,9 @@ import { timeAgo } from "@/lib/watch/format";
 import { CommentBody } from "./CommentBody";
 
 const MODES: { value: CommentsMode; label: string }[] = [
-  { value: "on", label: "Allow all comments" },
-  { value: "held", label: "Hold all for review (arrives with moderation)" },
-  { value: "off", label: "Turn comments off" },
+  { value: "on", label: "Tüm yorumlara izin ver" },
+  { value: "held", label: "Tüm yorumları inceleme için beklet" },
+  { value: "off", label: "Yorumları kapat" },
 ];
 
 async function send(url: string, method: string, body: unknown) {
@@ -44,7 +44,7 @@ export function StudioComments({ comments, channelDefault, now }: { comments: St
     try {
       await send("/api/comments", "DELETE", { id: c.id });
       setList((l) => l.filter((x) => x.id !== c.id));
-      showToast("Comment deleted");
+      showToast("Yorum silindi");
     } catch (err) {
       fail(err);
     }
@@ -54,7 +54,7 @@ export function StudioComments({ comments, channelDefault, now }: { comments: St
     setMode(next);
     try {
       await send("/api/comments/settings", "POST", { mode: next });
-      showToast("Saved. New videos and videos without their own setting follow it.");
+      showToast("Kaydedildi. Yeni videolar bu ayarı takip eder.");
     } catch (err) {
       setMode(before);
       fail(err);
@@ -64,7 +64,7 @@ export function StudioComments({ comments, channelDefault, now }: { comments: St
   return (
     <div>
       <label className="mb-6 flex flex-wrap items-center gap-3 text-[14px] text-text">
-        <span className="font-medium">Comments on your videos</span>
+        <span className="font-medium">Videolarınızdaki yorumlar</span>
         <select
           value={mode}
           onChange={(e) => void changeMode(e.target.value as CommentsMode)}
@@ -81,7 +81,7 @@ export function StudioComments({ comments, channelDefault, now }: { comments: St
 
       {list.length === 0 ? (
         <p className="rounded-sm border border-divider bg-surface px-4 py-6 text-center text-[14px] text-text-2" data-studio-comments-empty>
-          No comments on your videos yet.
+          Videolarınızda henüz yorum yok.
         </p>
       ) : (
         <ul className="divide-y divide-divider rounded-sm border border-divider bg-surface">
@@ -93,15 +93,15 @@ export function StudioComments({ comments, channelDefault, now }: { comments: St
                   <span className="mr-1 font-medium text-text">{c.author?.name}</span>
                   <span className="text-text-2">
                     {timeAgo(c.createdAt, now)}
-                    {c.parentId ? " · reply" : ""}
-                    {c.pinned ? " · pinned" : ""}
+                    {c.parentId ? " · yanıt" : ""}
+                    {c.pinned ? " · sabitlendi" : ""}
                   </span>
                 </p>
                 <div className="mt-0.5">
                   <CommentBody text={c.body ?? ""} />
                 </div>
                 <p className="mt-1 truncate text-[12px] text-text-2">
-                  on{" "}
+                  Video:{" "}
                   <Link href={`/watch?v=${c.videoId}`} className="text-link">
                     {c.videoTitle}
                   </Link>
@@ -113,8 +113,8 @@ export function StudioComments({ comments, channelDefault, now }: { comments: St
                   type="button"
                   onClick={() => void heart(c)}
                   aria-pressed={c.hearted}
-                  aria-label={c.hearted ? "Remove heart" : "Heart"}
-                  title={c.hearted ? "Remove heart" : "Heart"}
+                  aria-label={c.hearted ? "Kalbi kaldır" : "Kalp bırak"}
+                  title={c.hearted ? "Kalbi kaldır" : "Kalp bırak"}
                   data-studio-heart
                   className="grid h-9 w-9 place-items-center rounded-full hover:bg-hover"
                 >
@@ -123,8 +123,8 @@ export function StudioComments({ comments, channelDefault, now }: { comments: St
                 <button
                   type="button"
                   onClick={() => void remove(c)}
-                  aria-label="Delete"
-                  title="Delete"
+                  aria-label="Sil"
+                  title="Sil"
                   data-studio-delete
                   className="grid h-9 w-9 place-items-center rounded-full hover:bg-hover"
                 >

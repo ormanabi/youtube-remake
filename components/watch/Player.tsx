@@ -406,13 +406,13 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
       const on = hls.subtitleTrack >= 0 && hls.subtitleDisplay;
       hls.subtitleDisplay = !on;
       hls.subtitleTrack = on ? -1 : 0;
-      return flash(on ? "Subtitles off" : "Subtitles on");
+      return flash(on ? "Altyazı kapalı" : "Altyazı açık");
     }
     const tracks = video ? Array.from(video.textTracks).filter((t) => t.kind === "subtitles" || t.kind === "captions") : [];
-    if (tracks.length === 0) return flash("No subtitles for this video");
+    if (tracks.length === 0) return flash("Bu videoda altyazı yok");
     const on = tracks.some((t) => t.mode === "showing");
     tracks.forEach((t, i) => (t.mode = !on && i === 0 ? "showing" : "disabled"));
-    flash(on ? "Subtitles off" : "Subtitles on");
+    flash(on ? "Altyazı kapalı" : "Altyazı açık");
   }, [flash]);
 
   const run = useCallback(
@@ -434,7 +434,7 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
           return flash(`${Math.round((video.muted ? 0 : video.volume) * 100)}%`);
         case "toggle-mute":
           video.muted = !video.muted;
-          return flash(video.muted ? "Muted" : `${Math.round(video.volume * 100)}%`);
+          return flash(video.muted ? "Sessiz" : `${Math.round(video.volume * 100)}%`);
         case "fullscreen":
           return toggleFullscreen();
         case "theater":
@@ -748,7 +748,7 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
 
           <div className="group/vol flex items-center">
             <CtrlButton
-              label={muted ? "Unmute (m)" : "Mute (m)"}
+              label={muted ? "Sesi aç (m)" : "Sesi kapat (m)"}
               onClick={() => {
                 const v = videoRef.current;
                 if (v) v.muted = !v.muted;
@@ -794,7 +794,7 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
           {isLive || /^webrtc:\/\//i.test(src ?? "") ? (
             <span data-live-badge className="inline-flex items-center gap-1.5 whitespace-nowrap px-2 text-[13px] font-medium uppercase leading-9 text-white [text-shadow:0_0_2px_rgba(0,0,0,.5)]">
               <span className="h-2 w-2 rounded-full bg-red" />
-              Live
+              Canlı
             </span>
           ) : (
             <span data-time className="whitespace-nowrap px-2 text-[13px] leading-9 [text-shadow:0_0_2px_rgba(0,0,0,.5)]">
@@ -806,7 +806,7 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
             <div className="relative">
               <CtrlButton
                 ref={gearRef}
-                label="Settings"
+                label="Ayarlar"
                 onClick={() => setMenu(menu ? null : "main")}
                 data-settings
                 aria-expanded={menu !== null}
@@ -821,7 +821,7 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
             </div>
             {!embed && (
               <CtrlButton
-                label={theater ? "Default view (t)" : "Theater mode (t)"}
+                label={theater ? "Varsayılan görünüm (t)" : "Sinema modu (t)"}
                 onClick={toggleTheater}
                 className="max-[1015px]:hidden"
                 data-theater
@@ -830,11 +830,11 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
               </CtrlButton>
             )}
             {pipOk && (
-              <CtrlButton label="Picture in picture (i)" onClick={togglePip} data-pip>
+              <CtrlButton label="Pencere içinde pencere (i)" onClick={togglePip} data-pip>
                 <PipIcon className="h-[22px] w-[22px]" />
               </CtrlButton>
             )}
-            <CtrlButton label={fullscreen ? "Exit full screen (f)" : "Full screen (f)"} onClick={toggleFullscreen} data-fullscreen>
+            <CtrlButton label={fullscreen ? "Tam ekrandan çık (f)" : "Tam ekran (f)"} onClick={toggleFullscreen} data-fullscreen>
               {fullscreen ? <FullscreenExitIcon className="h-7 w-7" /> : <FullscreenIcon className="h-7 w-7" />}
             </CtrlButton>
           </div>
@@ -851,13 +851,13 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
         >
           {menu === "main" && (
             <>
-              <MenuRow onClick={() => setMenu("speed")} label="Playback speed" value={speedLabel(rate)} />
-              <MenuRow onClick={() => setMenu("quality")} label="Quality" value={summary} />
+              <MenuRow onClick={() => setMenu("speed")} label="Oynatma hızı" value={speedLabel(rate)} />
+              <MenuRow onClick={() => setMenu("quality")} label="Kalite" value={summary} />
             </>
           )}
           {menu === "speed" && (
             <>
-              <MenuBack onClick={() => setMenu("main")} label="Playback speed" />
+              <MenuBack onClick={() => setMenu("main")} label="Oynatma hızı" />
               <div className="max-h-[260px] overflow-y-auto">
                 {SPEEDS.map((r) => (
                   <MenuChoice key={r} checked={rate === r} onClick={() => pickSpeed(r)}>
@@ -869,10 +869,10 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
           )}
           {menu === "quality" && (
             <>
-              <MenuBack onClick={() => setMenu("main")} label="Quality" />
+              <MenuBack onClick={() => setMenu("main")} label="Kalite" />
               {options.map((o) => (
                 <MenuChoice key={o.level} checked={chosen === o.level} onClick={() => pickQuality(o)} data-quality-option={o.label}>
-                  {o.level === AUTO && chosen === AUTO && playingOpt ? `Auto (${playingOpt.label})` : o.label}
+                  {o.level === AUTO && chosen === AUTO && playingOpt ? `Otomatik (${playingOpt.label})` : o.label}
                   {o.hd && <sup className="ml-0.5 text-[9px] font-bold text-[var(--mark)]">HD</sup>}
                 </MenuChoice>
               ))}

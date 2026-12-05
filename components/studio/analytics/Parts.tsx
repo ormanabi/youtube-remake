@@ -4,8 +4,19 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { compact } from "@/lib/stats/chart";
-import { fillHours, RANGE_LABELS, RANGES, viewsText, type HourPoint, type Range } from "@/lib/stats/rules";
+import { fillHours, RANGES, type HourPoint, type Range } from "@/lib/stats/rules";
 import { BarChart } from "./Charts";
+
+export const TR_RANGES: Record<Range, string> = {
+  "7d": "Son 7 gün",
+  "28d": "Son 28 gün",
+  "90d": "Son 90 gün",
+  lifetime: "Tüm zamanlar",
+};
+
+export function trViewsText(n: number): string {
+  return `${Math.max(0, Math.floor(n)).toLocaleString("tr-TR")} görüntüleme`;
+}
 
 /** A white card on the grey studio page, like the dashboard's. */
 export function Card({ title, hint, children, name, className = "" }: { title: string; hint?: ReactNode; children: ReactNode; name: string; className?: string }) {
@@ -48,18 +59,18 @@ export function RangePicker({ range, from, to }: { range: Range; from: string; t
   return (
     <label className="flex flex-col items-end gap-0.5">
       <span className="text-[12px] text-text-2" data-range-dates>
-        {from === to ? from : `${from} to ${to}`}
+        {from === to ? from : `${from} - ${to}`}
       </span>
       <select
         value={range}
-        aria-label="Date range"
+        aria-label="Tarih aralığı"
         data-range
         onChange={(e) => router.push(`${path}?range=${e.target.value}`, { scroll: false })}
         className="h-9 rounded-[2px] border border-[var(--input-border)] bg-[var(--input-bg)] px-2 text-[14px] text-text"
       >
         {RANGES.map((r) => (
           <option key={r} value={r}>
-            {RANGE_LABELS[r]}
+            {TR_RANGES[r]}
           </option>
         ))}
       </select>
@@ -67,7 +78,7 @@ export function RangePicker({ range, from, to }: { range: Range; from: string; t
   );
 }
 
-const hourFormat = new Intl.DateTimeFormat("en-US", { weekday: "short", hour: "numeric" });
+const hourFormat = new Intl.DateTimeFormat("tr-TR", { weekday: "short", hour: "numeric" });
 
 /**
  * "Realtime": counted views per hour for the last 48 hours, asked again every
@@ -91,29 +102,30 @@ export function RealtimeCard({ initial, videoId, live }: { initial: HourPoint[];
   const total = hours.reduce((n, h) => n + h.views, 0);
   const last = hours.at(-1)?.views ?? 0;
   return (
-    <Card title="Realtime" hint="Updating live" name="realtime">
+    <Card title="Gerçek zamanlı" hint="Canlı güncelleniyor" name="realtime">
       <p className="text-[26px] leading-8 text-text" data-realtime-total>
-        {total.toLocaleString("en-US")}
+        {total.toLocaleString("tr-TR")}
       </p>
-      <p className="mb-3 text-[12px] text-text-2">Views · Last 48 hours</p>
+      <p className="mb-3 text-[12px] text-text-2">Görüntüleme · Son 48 saat</p>
       <BarChart
-        label="Views per hour, last 48 hours"
+        label="Saatlik görüntüleme, son 48 saat"
         height={120}
         whole
         tickFormat={compact}
         maxLabels={2}
         points={hours.map((h, i) => ({
-          label: i === 0 ? "48h" : i === hours.length - 1 ? "Now" : "",
+          label: i === 0 ? "48 sa." : i === hours.length - 1 ? "Şimdi" : "",
           value: h.views,
           title: hourFormat.format(new Date(h.hour)),
-          text: viewsText(h.views),
+          text: trViewsText(h.views),
         }))}
       />
       <p className="mt-3 border-t border-divider pt-3 text-[13px] text-text-2">
+        Bu saatte{" "}
         <span className="text-text" data-realtime-hour>
-          {last.toLocaleString("en-US")}
+          {last.toLocaleString("tr-TR")}
         </span>{" "}
-        {last === 1 ? "view" : "views"} this hour
+        görüntüleme
       </p>
     </Card>
   );

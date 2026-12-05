@@ -34,7 +34,7 @@ export function useReport(kind: TargetKind, targetId: string) {
         else signIn();
       }}
     >
-      <span data-report-open={kind}>Report</span>
+      <span data-report-open={kind}>Bildir</span>
     </MenuItem>
   );
   const dialog = open ? <ReportDialog kind={kind} targetId={targetId} onClose={() => setOpen(false)} /> : null;

@@ -49,8 +49,8 @@ export default function StudioCommentsPage() {
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-6">
       <div className="mb-6">
-        <h1 className="text-[24px] font-normal leading-8 text-text">Channel comments</h1>
-        <p className="mt-1 text-[14px] text-text-2">The latest 50 comments on your videos. More tools come with the creator studio.</p>
+        <h1 className="text-[24px] font-normal leading-8 text-text">Kanal yorumları</h1>
+        <p className="mt-1 text-[14px] text-text-2">Videolarınıza gelen son 50 yorum.</p>
       </div>
       <Suspense fallback={<div className="h-40 rounded-sm bg-skeleton" aria-hidden />}>
         <CommentsGate />

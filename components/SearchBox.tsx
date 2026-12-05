@@ -278,7 +278,7 @@ export function SearchBox({ initialQuery = "" }: { initialQuery?: string }) {
 
   return (
     <>
-      <div className="mx-10 hidden min-w-0 max-w-[728px] flex-1 items-center search:flex" data-search-box="bar">
+      <div className="mx-auto hidden min-w-0 max-w-[728px] flex-1 items-center justify-center px-4 search:flex" data-search-box="bar">
         <div className="flex min-w-0 max-w-[640px] flex-1">
           <SearchForm initialQuery={initialQuery} variant="bar" />
         </div>

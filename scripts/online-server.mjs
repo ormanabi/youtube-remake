@@ -796,6 +796,13 @@ async function readJsonBody(req) {
 
 function sendJson(res, status, data, extraHeaders = {}) {
   if (res.headersSent || res.writableEnded) return true;
+  if (status === 200 && res._pgrstSingle && Array.isArray(data)) {
+    res._pgrstSingle = false;
+    if (data.length === 0) {
+      return sendJson(res, 406, { code: "PGRST116", message: "No rows" }, extraHeaders);
+    }
+    data = data[0];
+  }
   const body = typeof data === "string" ? data : JSON.stringify(data);
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
@@ -2542,7 +2549,9 @@ let publicUrl = process.env.PUBLIC_URL?.trim() || `http://localhost:${GATEWAY_PO
 const gateway = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", publicUrl);
-    const handled = await handleSupabaseApi(req, res, url, publicUrl);
+    res._pgrstSingle =
+      url.pathname.startsWith("/rest/v1/rpc/") && String(req.headers.accept ?? "").includes("vnd.pgrst.object");
+    const handled = await handleSupabaseApi(req, res, url);
     if (handled || res.headersSent || res.writableEnded) return;
 
     // Reverse proxy everything else to Next.js production server

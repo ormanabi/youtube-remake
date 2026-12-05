@@ -32,7 +32,7 @@ export function GuideSubscriptions({ onNavigate }: { onNavigate?: () => void }) 
 
   return (
     <div data-guide-subs={status} data-guide-subs-count={channels.length}>
-      <h2 className="px-6 py-2 text-[14px] font-medium uppercase text-text-2">Subscriptions</h2>
+      <h2 className="px-6 py-2 text-[14px] font-medium uppercase text-text-2">Abonelikler</h2>
       {status !== "ready" && status !== "error" && (
         <div aria-hidden>
           {[0, 1, 2].map((i) => (
@@ -43,9 +43,9 @@ export function GuideSubscriptions({ onNavigate }: { onNavigate?: () => void }) 
           ))}
         </div>
       )}
-      {status === "error" && <p className="px-6 py-2 text-[13px] text-text-2">Couldn&apos;t load your subscriptions.</p>}
+      {status === "error" && <p className="px-6 py-2 text-[13px] text-text-2">Abonelikleriniz yüklenemedi.</p>}
       {status === "ready" && channels.length === 0 && (
-        <p className="px-6 py-2 text-[13px] leading-[18px] text-text-2">Channels you subscribe to show up here.</p>
+        <p className="px-6 py-2 text-[13px] leading-[18px] text-text-2">Abone olduğunuz kanallar burada görünür.</p>
       )}
       {shown.map((c) => (
         <Link
@@ -62,8 +62,8 @@ export function GuideSubscriptions({ onNavigate }: { onNavigate?: () => void }) 
           {now !== null && hasNewUpload(c.latestUploadAt, now) && (
             <span
               className="ml-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--link)]"
-              title="New videos"
-              aria-label="New videos"
+              title="Yeni videolar"
+              aria-label="Yeni videolar"
               data-guide-new
             />
           )}
@@ -77,7 +77,7 @@ export function GuideSubscriptions({ onNavigate }: { onNavigate?: () => void }) 
           data-guide-more
         >
           <ExpandIcon open={expanded} />
-          {expanded ? "Show less" : `Show ${more} more`}
+          {expanded ? "Daha az göster" : `${more} kanal daha göster`}
         </button>
       )}
     </div>

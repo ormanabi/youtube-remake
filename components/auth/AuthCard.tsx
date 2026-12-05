@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { LogoMark } from "../icons";
 
 /** The 2019 sign in card: 450 px, thin grey border, centered logo and heading. */
 export function AuthCard({
@@ -20,8 +19,9 @@ export function AuthCard({
           wide ? "max-w-[748px]" : "max-w-[450px]"
         }`}
       >
-        <div className="flex items-center justify-center gap-1.5">
-          <LogoMark className="h-7 w-7" />
+        <div className="flex items-center justify-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/lahmacun.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 object-contain" />
           <span className="text-[24px] font-bold tracking-[-0.9px] text-text">LahmacunTube</span>
         </div>
         <h1 className="mt-4 text-center text-[24px] font-normal leading-8 text-text">{title}</h1>

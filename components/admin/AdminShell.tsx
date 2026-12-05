@@ -2,10 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 const TABS = [
-  { key: "queue", label: "Reports", href: "/admin" },
-  { key: "log", label: "Mod log", href: "/admin/log" },
-  { key: "words", label: "Word list", href: "/admin/words" },
-  { key: "messages", label: "Messages", href: "/admin/messages" },
+  { key: "queue", label: "Bildirimler", href: "/admin" },
+  { key: "log", label: "Denetim kaydı", href: "/admin/log" },
+  { key: "words", label: "Kelime listesi", href: "/admin/words" },
+  { key: "messages", label: "Mesajlar", href: "/admin/messages" },
 ] as const;
 
 export type AdminTab = (typeof TABS)[number]["key"];

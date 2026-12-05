@@ -42,8 +42,8 @@ async function StudioGate() {
 export default function StudioChannelPage() {
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-6">
-      <h1 className="text-[24px] font-normal leading-8 text-text">Channel customization</h1>
-      <p className="mb-6 mt-1 text-[14px] text-text-2">Change how your channel looks to viewers.</p>
+      <h1 className="text-[24px] font-normal leading-8 text-text">Kanal özelleştirme</h1>
+      <p className="mb-6 mt-1 text-[14px] text-text-2">Kanalınızın izleyicilere nasıl göründüğünü düzenleyin.</p>
       <Suspense fallback={<FormSkeleton />}>
         <StudioGate />
       </Suspense>

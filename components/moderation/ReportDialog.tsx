@@ -4,7 +4,16 @@ import { useEffect, useState } from "react";
 import { moderationErrorMessage, REASON_LABELS, REPORT_REASONS, reportProblem, DETAILS_MAX, type ReportReason, type TargetKind } from "@/lib/moderation/rules";
 import { useSubscriptions } from "@/lib/store/subscriptions";
 
-const TITLES: Record<TargetKind, string> = { video: "Report video", comment: "Report comment", channel: "Report channel" };
+const TITLES: Record<TargetKind, string> = { video: "Videoyu bildir", comment: "Yorumu bildir", channel: "Kanalı bildir" };
+
+const TR_REASON_LABELS: Record<ReportReason, string> = {
+  spam: "Spam veya yanıltıcı içerik",
+  sexual: "Cinsel içerik",
+  violent: "Şiddet içeren veya tehlikeli içerik",
+  harassment: "Taciz veya zorbalık",
+  copyright: "Telif hakkı ihlali",
+  other: "Diğer",
+};
 
 /**
  * The 2019 report box: a list of reasons, a few words when needed, CANCEL
@@ -40,7 +49,7 @@ export function ReportDialog({ kind, targetId, onClose }: { kind: TargetKind; ta
         return;
       }
       onClose();
-      showToast(json.error === "already_reported" ? moderationErrorMessage("already_reported") : "Thanks for reporting");
+      showToast(json.error === "already_reported" ? moderationErrorMessage("already_reported") : "Bildiriminiz için teşekkürler");
     } catch {
       setError(moderationErrorMessage("failed"));
     } finally {
@@ -64,7 +73,7 @@ export function ReportDialog({ kind, targetId, onClose }: { kind: TargetKind; ta
                 onChange={() => setReason(r)}
                 className="h-5 w-5 accent-[var(--link)]"
               />
-              {REASON_LABELS[r]}
+              {TR_REASON_LABELS[r] ?? REASON_LABELS[r]}
             </label>
           ))}
         </fieldset>
@@ -75,8 +84,8 @@ export function ReportDialog({ kind, targetId, onClose }: { kind: TargetKind; ta
               onChange={(e) => setDetails(e.target.value)}
               maxLength={DETAILS_MAX}
               rows={3}
-              placeholder={reason === "other" ? "Tell us what's wrong" : "Add details (optional)"}
-              aria-label="Details"
+              placeholder={reason === "other" ? "Sorunun ne olduğunu yazın" : "Ayrıntı ekleyin (isteğe bağlı)"}
+              aria-label="Ayrıntılar"
               className="w-full resize-none border-b border-divider bg-transparent py-1 text-[14px] text-text outline-none placeholder:text-text-2 focus:border-text"
               data-report-details
             />
@@ -91,14 +100,14 @@ export function ReportDialog({ kind, targetId, onClose }: { kind: TargetKind; ta
           </p>
         )}
         <p className="mt-3 px-6 text-[12px] leading-4 text-text-2">
-          Reports are reviewed by the sloptube team. Misusing reports can get your account limited.
+          Bildirimler LahmacunTube yönetimi tarafından incelenir.
         </p>
         <div className="mt-4 flex justify-end gap-2 px-4">
           <button type="button" className="btn-text" onClick={onClose}>
-            Cancel
+            İptal
           </button>
           <button type="button" className="btn-text !text-link disabled:!text-text-2 disabled:opacity-60" disabled={Boolean(problem) || busy} onClick={() => void submit()} data-report-send>
-            Report
+            Bildir
           </button>
         </div>
       </div>

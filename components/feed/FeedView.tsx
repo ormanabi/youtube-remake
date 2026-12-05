@@ -5,7 +5,7 @@ import { shelfShorts } from "@/lib/shorts/server";
 import type { FeedKind } from "@/lib/feed/types";
 import { FeedGrid } from "./FeedGrid";
 
-const frame = "mx-auto max-w-[2200px] px-0 py-6 sm:px-6";
+const frame = "w-full px-0 py-6 sm:px-6";
 
 function Header({ title }: { title: string }) {
   return <h1 className="mb-4 px-3 text-[20px] font-normal leading-7 text-text sm:px-0">{title}</h1>;

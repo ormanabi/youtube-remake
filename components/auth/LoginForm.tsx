@@ -6,7 +6,6 @@ import { useState, type FormEvent } from "react";
 import { accountErrorText } from "@/lib/accounts/validation";
 import { createClient } from "@/lib/supabase/client";
 import { FormError, OrDivider, TextField } from "./fields";
-import { GoogleButton } from "./GoogleButton";
 import { YapinButton } from "./YapinButton";
 
 export function LoginForm({ next, initialError, yapin = false }: { next: string; initialError?: string | null; yapin?: boolean }) {
@@ -33,9 +32,12 @@ export function LoginForm({ next, initialError, yapin = false }: { next: string;
 
   return (
     <>
-      <GoogleButton label="Google ile giriş yap" next={next} />
-      {yapin && <YapinButton next={next} />}
-      <OrDivider />
+      {yapin && (
+        <>
+          <YapinButton next={next} />
+          <OrDivider />
+        </>
+      )}
       <form onSubmit={submit} className="space-y-6" noValidate>
         <TextField
           label="E-posta"

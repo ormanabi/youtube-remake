@@ -17,8 +17,9 @@ export function createUploadDb(supabase: SupabaseClient): UploadDb {
         video_id: string;
         source_key: string;
       }>();
-      if (error || !data) return { error: code(error) ?? "db_error" };
-      return { videoId: data.video_id, key: data.source_key };
+      const row = Array.isArray(data) ? data[0] : data;
+      if (error || !row?.video_id || !row?.source_key) return { error: code(error) ?? "db_error" };
+      return { videoId: row.video_id, key: row.source_key };
     },
 
     async getVideo(id) {

@@ -13,16 +13,16 @@ import { ArrowBackIcon, CheckIcon, CloseIcon, EyeIcon, ImageIcon, LinkIcon, Lock
 export type Still = { name: string; url: string };
 
 const VIS: { value: Visibility; label: string; hint: string; Icon: typeof EyeIcon }[] = [
-  { value: "public", label: "Public", hint: "Everyone can watch your video", Icon: EyeIcon },
-  { value: "unlisted", label: "Unlisted", hint: "Anyone with the link can watch your video", Icon: LinkIcon },
-  { value: "private", label: "Private", hint: "Only you can watch your video", Icon: LockIcon },
+  { value: "public", label: "Herkese açık", hint: "Herkes videonuzu izleyebilir", Icon: EyeIcon },
+  { value: "unlisted", label: "Liste dışı", hint: "Bağlantıya sahip herkes videonuzu izleyebilir", Icon: LinkIcon },
+  { value: "private", label: "Gizli", hint: "Yalnızca siz videonuzu izleyebilirsiniz", Icon: LockIcon },
 ];
 
 const MODES: { value: CommentsMode | null; label: string }[] = [
-  { value: null, label: "Follow the channel default" },
-  { value: "on", label: "Allow all comments" },
-  { value: "held", label: "Hold all comments for review" },
-  { value: "off", label: "Turn off comments" },
+  { value: null, label: "Kanal varsayılanını kullan" },
+  { value: "on", label: "Tüm yorumlara izin ver" },
+  { value: "held", label: "Tüm yorumları inceleme için beklet" },
+  { value: "off", label: "Yorumları kapat" },
 ];
 
 function Box({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
@@ -117,8 +117,8 @@ export function VideoEditor({
   const tags = parseTags(tagText);
   const tagError = tagsProblem(tags);
   const cleanTitle = title.trim();
-  const titleError = cleanTitle.length === 0 ? "Your video needs a title" : cleanTitle.length > TITLE_MAX ? `Up to ${TITLE_MAX} characters` : null;
-  const descError = description.length > DESCRIPTION_MAX ? `Up to ${DESCRIPTION_MAX.toLocaleString("en-US")} characters` : null;
+  const titleError = cleanTitle.length === 0 ? "Videonuz için bir başlık gerekli" : cleanTitle.length > TITLE_MAX ? `En fazla ${TITLE_MAX} karakter` : null;
+  const descError = description.length > DESCRIPTION_MAX ? `En fazla ${DESCRIPTION_MAX.toLocaleString("tr-TR")} karakter` : null;
   const dirty =
     title !== saved.title ||
     description !== saved.description ||
@@ -164,7 +164,7 @@ export function VideoEditor({
         done = { ...done, short };
         setSaved(done);
       }
-      setNote("Changes saved");
+      setNote("Değişiklikler kaydedildi");
       router.refresh();
     } catch (e) {
       setError(studioErrorMessage(e instanceof Error ? e.message : "failed"));
@@ -215,7 +215,7 @@ export function VideoEditor({
         setCustomStill({ name, url });
         setThumb(name);
         setThumbUrl(url);
-        setNote("Thumbnail saved");
+        setNote("Küçük resim kaydedildi");
       } else {
         const supabase = createClient();
         if (!supabase) throw new Error("no_db");
@@ -237,7 +237,7 @@ export function VideoEditor({
         setCustomStill({ name, url });
         setThumb(name);
         setThumbUrl(url);
-        setNote("Thumbnail saved");
+        setNote("Küçük resim kaydedildi");
       }
     } catch (e) {
       setError(studioErrorMessage(e instanceof Error ? e.message : "upload_failed"));
@@ -254,22 +254,22 @@ export function VideoEditor({
     <div data-video-editor={video.id}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Link href="/studio/content" aria-label="Back to channel content" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-icon hover:bg-hover">
+          <Link href="/studio/content" aria-label="Kanal içeriğine dön" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-icon hover:bg-hover">
             <ArrowBackIcon className="h-6 w-6" />
           </Link>
-          <h1 className="truncate text-[24px] font-normal leading-8 text-text">Video details</h1>
+          <h1 className="truncate text-[24px] font-normal leading-8 text-text">Video ayrıntıları</h1>
         </div>
         <div className="flex items-center gap-2">
           {statsOn && (
             <Link href={`/studio/video/${video.id}/analytics`} className="btn-text" data-analytics-link>
-              Analytics
+              Analiz
             </Link>
           )}
           <button type="button" className="btn-text" disabled={!dirty || busy} onClick={undo} data-undo>
-            Undo changes
+            Geri al
           </button>
           <button type="button" className="btn-blue" disabled={!canSave} onClick={save} data-save>
-            {busy ? "Saving" : "Save"}
+            {busy ? "Kaydediliyor..." : "Kaydet"}
           </button>
         </div>
       </div>
@@ -282,7 +282,7 @@ export function VideoEditor({
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
-          <Field label="Title (required)" count={title.length} max={TITLE_MAX} error={titleError}>
+          <Field label="Başlık (zorunlu)" count={title.length} max={TITLE_MAX} error={titleError}>
             <textarea
               value={title}
               rows={2}
@@ -292,21 +292,21 @@ export function VideoEditor({
               data-field="title"
             />
           </Field>
-          <Field label="Description" count={description.length} max={DESCRIPTION_MAX} error={descError}>
+          <Field label="Açıklama" count={description.length} max={DESCRIPTION_MAX} error={descError}>
             <textarea
               value={description}
               rows={7}
               onChange={(e) => setDescription(e.target.value)}
               disabled={preview}
-              placeholder="Tell viewers about your video"
+              placeholder="İzleyicilere videonuzdan bahsedin"
               className="mt-1 block w-full resize-y bg-transparent text-[15px] leading-[22px] text-text outline-none placeholder:text-text-3"
               data-field="description"
             />
           </Field>
 
           <Box
-            title="Thumbnail"
-            hint={ready ? "Pick a still from your video or upload your own. Thumbnails save right away." : "Thumbnails can be changed once the video is processed."}
+            title="Küçük resim"
+            hint={ready ? "Videonuzdan bir kare seçin veya kendi küçük resminizi yükleyin. Seçtiğiniz anda kaydedilir." : "Video işlendikten sonra küçük resim değiştirilebilir."}
           >
             <div className="flex flex-wrap gap-3" data-thumbnails>
               {ready && (
@@ -314,13 +314,13 @@ export function VideoEditor({
                   type="button"
                   disabled={preview || !uploadsConfigured || thumbBusy !== null}
                   onClick={() => fileInput.current?.click()}
-                  title={uploadsConfigured ? "Upload a JPG, PNG or WebP up to 2 MB" : "Uploads aren't configured on this server"}
+                  title="En fazla 2 MB boyutunda JPG, PNG veya WebP yükleyin"
                   className="grid aspect-video w-[140px] place-items-center rounded-[2px] border border-dashed border-[var(--input-border)] text-[12px] text-text-2 hover:bg-hover disabled:opacity-50"
                   data-upload-thumbnail
                 >
                   <span className="flex flex-col items-center gap-1">
                     <ImageIcon className="h-6 w-6" />
-                    {thumbBusy === "custom" ? "Uploading" : "Upload thumbnail"}
+                    {thumbBusy === "custom" ? "Yükleniyor..." : "Küçük resim yükle"}
                   </span>
                 </button>
               )}
@@ -361,13 +361,13 @@ export function VideoEditor({
             />
           </Box>
 
-          <Box title="Tags" hint={`Tags help people find your video when they misspell a word. Separate them with commas, up to ${TAGS_MAX}.`}>
-            <Field label="Tags" error={tagError}>
+          <Box title="Etiketler" hint={`Etiketler izleyicilerin videonuzu aramada bulmasına yardımcı olur. Virgülle ayırın, en fazla ${TAGS_MAX} adet.`}>
+            <Field label="Etiketler" error={tagError}>
               <input
                 value={tagText}
                 onChange={(e) => setTagText(e.target.value)}
                 disabled={preview}
-                placeholder="Add tag"
+                placeholder="Etiket ekle"
                 className="mt-1 block h-7 w-full bg-transparent text-[15px] text-text outline-none placeholder:text-text-3"
                 data-field="tags"
               />
@@ -379,7 +379,7 @@ export function VideoEditor({
                     {t}
                     <button
                       type="button"
-                      aria-label={`Remove ${t}`}
+                      aria-label={`${t} etiketini kaldır`}
                       disabled={preview}
                       onClick={() => setTagText(tags.filter((x) => x !== t).join(", "))}
                       className="grid h-5 w-5 place-items-center rounded-full text-text-2 hover:bg-[var(--active)]"
@@ -393,8 +393,8 @@ export function VideoEditor({
           </Box>
 
           {commentsOn && (
-            <Box title="Comments" hint={`The channel default is ${channelDefault === "held" ? "hold all for review" : channelDefault === "off" ? "off" : "allow all"}.`}>
-              <div className="grid gap-1" role="radiogroup" aria-label="Comments" data-comments-mode>
+            <Box title="Yorumlar" hint={`Kanal varsayılanı: ${channelDefault === "held" ? "inceleme için beklet" : channelDefault === "off" ? "kapalı" : "tümüne izin ver"}.`}>
+              <div className="grid gap-1" role="radiogroup" aria-label="Yorumlar" data-comments-mode>
                 {MODES.map((m) => (
                   <label key={String(m.value)} className="flex h-9 cursor-pointer items-center gap-3 text-[14px] text-text">
                     <input
@@ -413,7 +413,7 @@ export function VideoEditor({
           )}
 
           {shortsOn && (
-            <Box title="Shorts" hint="Vertical videos of 60 seconds or less show up in Shorts.">
+            <Box title="Shorts" hint="60 saniye veya daha kısa dikey videolar Shorts akışında görünür.">
               {canBeShort ? (
                 <label className="flex cursor-pointer items-center gap-3 text-[14px] text-text">
                   <input
@@ -424,10 +424,10 @@ export function VideoEditor({
                     className="h-[18px] w-[18px] accent-[var(--studio-accent)]"
                     data-field="short"
                   />
-                  Show this video as a Short
+                  Bu videoyu Shorts olarak göster
                 </label>
               ) : (
-                <p className="text-[14px] text-text-2">This video is not vertical and 60 seconds or less, so it stays a regular video.</p>
+                <p className="text-[14px] text-text-2">Bu video dikey ve 60 saniye veya daha kısa olmadığı için normal video olarak kalır.</p>
               )}
             </Box>
           )}
@@ -441,7 +441,7 @@ export function VideoEditor({
                 <img src={thumbUrl} alt="" className="aspect-video w-full object-cover" data-preview-thumbnail />
               ) : (
                 <div className="grid aspect-video w-full place-items-center text-[13px] text-white/60">
-                  {ready ? "" : video.status === "failed" ? "Processing failed" : "Processing"}
+                  {ready ? "" : video.status === "failed" ? "İşleme başarısız" : "İşleniyor"}
                 </div>
               )}
               {video.durationS ? (
@@ -451,18 +451,18 @@ export function VideoEditor({
               ) : null}
             </div>
             <div className="px-4 py-3 text-[13px]">
-              <p className="text-text-2">Video link</p>
+              <p className="text-text-2">Video bağlantısı</p>
               <Link href={watchHref} className="block truncate text-[var(--studio-accent)] hover:underline">
                 {watchHref}
               </Link>
-              <p className="mt-3 text-text-2">Title</p>
-              <p className="line-clamp-2 text-text">{cleanTitle || "Untitled"}</p>
+              <p className="mt-3 text-text-2">Başlık</p>
+              <p className="line-clamp-2 text-text">{cleanTitle || "Başlıksız"}</p>
             </div>
           </div>
 
           <div className="mt-6">
-            <h2 className="mb-2 text-[15px] font-medium text-text">Visibility</h2>
-            <div className="rounded-[2px] border border-divider bg-surface" role="radiogroup" aria-label="Visibility" data-visibility-choice>
+            <h2 className="mb-2 text-[15px] font-medium text-text">Görünürlük</h2>
+            <div className="rounded-[2px] border border-divider bg-surface" role="radiogroup" aria-label="Görünürlük" data-visibility-choice>
               {VIS.map((v) => (
                 <label key={v.value} className="flex cursor-pointer items-start gap-3 border-b border-divider px-4 py-3 last:border-0">
                   <input

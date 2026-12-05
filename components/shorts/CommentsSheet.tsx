@@ -48,8 +48,8 @@ export function CommentsSheet({ short, onClose }: { short: Short; onClose: () =>
       >
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-divider pl-4 pr-2">
           <span aria-hidden className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-[var(--active)] tab:hidden" />
-          <h2 className="text-[16px] font-medium text-text">Comments</h2>
-          <button type="button" aria-label="Close comments" onClick={onClose} data-comments-sheet-close className="grid h-10 w-10 place-items-center text-icon">
+          <h2 className="text-[16px] font-medium text-text">Yorumlar</h2>
+          <button type="button" aria-label="Yorumları kapat" onClick={onClose} data-comments-sheet-close className="grid h-10 w-10 place-items-center text-icon">
             <CloseIcon className="h-6 w-6" />
           </button>
         </div>
@@ -67,10 +67,10 @@ export function CommentsSheet({ short, onClose }: { short: Short; onClose: () =>
               ))}
             </div>
           )}
-          {current && "error" in current && <p className="mt-6 text-[14px] text-text-2">Comments could not be loaded. Close this and try again.</p>}
+          {current && "error" in current && <p className="mt-6 text-[14px] text-text-2">Yorumlar yüklenemedi. Kapatıp tekrar deneyin.</p>}
           {current && !("error" in current) && !current.comments && (
             <p className="mt-6 text-[14px] text-text-2" data-comments-sheet-off>
-              Comments aren&apos;t on yet.
+              Yorumlar kapalı.
             </p>
           )}
           {current && !("error" in current) && current.comments && (

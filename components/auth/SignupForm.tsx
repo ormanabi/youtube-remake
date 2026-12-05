@@ -12,7 +12,6 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { BirthdayFields, birthdayValue, emptyBirthday } from "./BirthdayFields";
 import { FieldNote, FormError, OrDivider, TextField } from "./fields";
-import { GoogleButton } from "./GoogleButton";
 import { YapinButton } from "./YapinButton";
 import { useUsernameCheck, usernameNote } from "./useUsernameCheck";
 
@@ -88,9 +87,12 @@ export function SignupForm({ next, yapin = false }: { next: string; yapin?: bool
 
   return (
     <>
-      <GoogleButton label="Google ile kayıt ol" next={next} />
-      {yapin && <YapinButton next={next} />}
-      <OrDivider />
+      {yapin && (
+        <>
+          <YapinButton next={next} />
+          <OrDivider />
+        </>
+      )}
       <form onSubmit={submit} className="space-y-5" noValidate>
         <TextField
           label="E-posta"

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -9,6 +10,7 @@ const headers = { "Cache-Control": "no-store" };
  * verified status so external OAuth / frontend consumers can inspect session state.
  */
 export async function GET() {
+  await connection();
   const user = await getCurrentUser();
   if (!user) {
     return Response.json({ authenticated: false, user: null, channel: null }, { status: 200, headers });

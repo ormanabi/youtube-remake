@@ -803,7 +803,7 @@ function sendJson(res, status, data, extraHeaders = {}) {
     }
     data = data[0];
   }
-  const body = typeof data === "string" ? data : JSON.stringify(data);
+  const body = JSON.stringify(data);
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "access-control-allow-origin": "*",

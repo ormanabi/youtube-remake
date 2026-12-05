@@ -9,17 +9,17 @@
 
 export const siteConfig = {
   /** The site's name in titles, share cards and the footer. */
-  siteName: "YouTube",
+  siteName: "LahmacunTube",
   /** The person or organization that runs this copy of sloptube, as it should appear in the terms. */
-  ownerName: "OWNER_NAME",
+  ownerName: "Gekdake",
   /** Where people (and the press) can write. Also shown on /contact next to the form. */
-  contactEmail: "CONTACT_EMAIL",
+  contactEmail: "iletisim@lahmacuntube.example.com",
   /** The country or state whose law the terms follow, like "Germany" or "California, USA". */
-  jurisdiction: "JURISDICTION",
+  jurisdiction: "Türkiye",
   /** The date the terms and the privacy notice last changed, shown at the top of both. */
-  legalUpdated: "LEGAL_UPDATED",
+  legalUpdated: "4 Aralık 2026",
   /** One line about the site, for share cards and search results. */
-  description: "A video platform, built in the open one feature at a time.",
+  description: "Türkiye'nin video paylaşım ve canlı yayın platformu.",
   /** The source code, linked from the footer and /about. */
   sourceUrl: "https://github.com/myfilehero/sloptube",
 } as const;

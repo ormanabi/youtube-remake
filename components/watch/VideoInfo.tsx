@@ -12,6 +12,7 @@ import {
   MoreHorizIcon,
   PlaylistAddIcon,
   ShareIcon,
+  VerifiedBadge,
 } from "@/components/icons";
 import type { WatchEngagement } from "@/lib/engagement/types";
 import { formatDate, formatViews } from "@/lib/watch/format";
@@ -77,7 +78,7 @@ function Description({ text }: { text: string }) {
     if (el) setLong(el.scrollHeight > el.clientHeight + 1);
   }, [text]);
 
-  if (!text) return <p className="text-[14px] leading-5 text-text-2">No description</p>;
+  if (!text) return <p className="text-[14px] leading-5 text-text-2">Açıklama yok</p>;
   return (
     <div data-description={open ? "open" : "closed"}>
       <div
@@ -92,7 +93,7 @@ function Description({ text }: { text: string }) {
           onClick={() => setOpen(!open)}
           className="mt-2 text-[13px] font-medium uppercase tracking-[0.007px] text-text-2 hover:text-text"
         >
-          {open ? "Show less" : "Show more"}
+          {open ? "Daha az göster" : "Daha fazla göster"}
         </button>
       )}
     </div>
@@ -128,11 +129,11 @@ export function VideoInfo({
         </p>
         <div className="-mx-1.5 flex items-center sm:mx-0">
           <LikeButtons key={video.id} videoId={video.id} engagement={engagement} />
-          <ActionButton Icon={ShareIcon} label="Share" onClick={() => setSharing(true)} mirror data-share />
-          <ActionButton Icon={PlaylistAddIcon} label="Save" title="Saving to a playlist arrives in a later feature." />
+          <ActionButton Icon={ShareIcon} label="Paylaş" onClick={() => setSharing(true)} mirror data-share />
+          <ActionButton Icon={PlaylistAddIcon} label="Kaydet" title="Oynatma listeleri yakında." />
           {moderation && !video.isOwner ? (
             <Menu
-              label="More actions"
+              label="Diğer işlemler"
               width={180}
               button={<MoreHorizIcon className="h-6 w-6" />}
               buttonClassName="grid h-9 w-9 place-items-center rounded-full text-icon hover:bg-hover hover:text-text"
@@ -140,7 +141,7 @@ export function VideoInfo({
               {(close) => report.item(close)}
             </Menu>
           ) : (
-            <ActionButton Icon={MoreHorizIcon} label="More actions" count="" title="More arrives later." />
+            <ActionButton Icon={MoreHorizIcon} label="Diğer işlemler" count="" title="Yakında." />
           )}
         </div>
       </div>
@@ -153,6 +154,7 @@ export function VideoInfo({
           <div className="min-w-0 flex-1">
             <Link href={channelHref} className="block truncate text-[14px] font-medium leading-5 text-text">
               {video.channel.name}
+              {video.channel.verified && <VerifiedBadge />}
             </Link>
             <p className="text-[13px] leading-[18px] text-text-2">
               <SubscriberCount channelId={video.channel.id} count={video.channel.subscriberCount} />
@@ -160,7 +162,7 @@ export function VideoInfo({
           </div>
           {video.isOwner ? (
             <Link href="/studio/videos" className="btn-blue shrink-0">
-              Edit video
+              Videoyu düzenle
             </Link>
           ) : (
             <SubscribeButton channelId={video.channel.id} channelName={video.channel.name} count={video.channel.subscriberCount} />

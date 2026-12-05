@@ -57,8 +57,8 @@ export function WelcomeForm({ suggested, next }: { suggested: string; next: stri
   if (refused) {
     return (
       <div role="alert" className="space-y-3 text-[14px] leading-5 text-text">
-        <p className="font-medium">You must be 13 or older to use sloptube.</p>
-        <p className="text-text-2">Your account has been deleted. You can still watch videos without one.</p>
+        <p className="font-medium">LahmacunTube kullanmak için 13 yaşında veya daha büyük olmalısınız.</p>
+        <p className="text-text-2">Hesabınız silindi. Hesap olmadan da videoları izlemeye devam edebilirsiniz.</p>
       </div>
     );
   }
@@ -68,7 +68,7 @@ export function WelcomeForm({ suggested, next }: { suggested: string; next: stri
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
       <TextField
-        label="Username"
+        label="Kullanıcı adı"
         autoCapitalize="none"
         spellCheck={false}
         required
@@ -80,12 +80,12 @@ export function WelcomeForm({ suggested, next }: { suggested: string; next: stri
       />
       <div>
         <BirthdayFields value={birthday} onChange={setBirthday} />
-        <FieldNote hint="You must be 13 or older. Your birthday is never shown to anyone." />
+        <FieldNote hint="En az 13 yaşında olmalısınız. Doğum tarihiniz kimseye gösterilmez." />
       </div>
       <FormError message={error} />
       <div className="flex justify-end pt-4">
         <button type="submit" disabled={busy || !username || !birthdate} className="btn-blue !normal-case rounded">
-          {busy ? "Saving" : "Continue"}
+          {busy ? "Kaydediliyor" : "Devam et"}
         </button>
       </div>
     </form>

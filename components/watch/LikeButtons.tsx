@@ -28,7 +28,7 @@ function Thumb({
   onClick?: () => void;
 }) {
   const Icon = kind === "like" ? ThumbUpIcon : ThumbDownIcon;
-  const label = kind === "like" ? "I like this" : "I dislike this";
+  const label = kind === "like" ? "Beğendim" : "Beğenmedim";
   return (
     <button
       type="button"
@@ -50,7 +50,7 @@ function Thumb({
 
 /** The disabled placeholders, while the flag is off or there is no database. */
 function Placeholder() {
-  const title = "Likes aren't on yet.";
+  const title = "Beğeniler şu an kapalı.";
   return (
     <>
       <Thumb kind="like" count="0" on={false} disabled title={title} />
@@ -126,14 +126,14 @@ export function LikeButtons({ videoId, engagement }: { videoId: string; engageme
         kind="like"
         count={shortCount(view.likes)}
         on={view.reaction === "like"}
-        title={view.reaction === "like" ? "Unlike" : "I like this"}
+        title={view.reaction === "like" ? "Beğenmekten vazgeç" : "Beğendim"}
         onClick={() => click("like")}
       />
       <Thumb
         kind="dislike"
         count={view.dislikes === null ? "" : shortCount(view.dislikes)}
         on={view.reaction === "dislike"}
-        title="I dislike this"
+        title="Beğenmedim"
         onClick={() => click("dislike")}
       />
       {ratio !== null && (

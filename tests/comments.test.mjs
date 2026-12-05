@@ -191,7 +191,7 @@ test("rows: deleted comments lose the body and the author", () => {
   assert.equal(x.likes, 3);
   assert.equal(x.replyCount, 2);
   const live = rowToComment({ ...row, deleted: false, body: "hi", author_handle: "h", author_name: "" });
-  assert.deepEqual(live.author, { handle: "h", name: "h", avatarUrl: null });
+  assert.deepEqual(live.author, { handle: "h", name: "h", avatarUrl: null, verified: false });
 });
 
 // Threading ----------------------------------------------------------------------------------

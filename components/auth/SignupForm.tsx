@@ -88,12 +88,12 @@ export function SignupForm({ next, yapin = false }: { next: string; yapin?: bool
 
   return (
     <>
-      <GoogleButton label="Sign up with Google" next={next} />
+      <GoogleButton label="Google ile kayıt ol" next={next} />
       {yapin && <YapinButton next={next} />}
       <OrDivider />
       <form onSubmit={submit} className="space-y-5" noValidate>
         <TextField
-          label="Email"
+          label="E-posta"
           type="email"
           autoComplete="email"
           required
@@ -101,7 +101,7 @@ export function SignupForm({ next, yapin = false }: { next: string; yapin?: bool
           onChange={(e) => setEmail(e.target.value)}
         />
         <TextField
-          label="Username"
+          label="Kullanıcı adı"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
@@ -113,18 +113,18 @@ export function SignupForm({ next, yapin = false }: { next: string; yapin?: bool
           error={note.error}
         />
         <TextField
-          label="Password"
+          label="Şifre"
           type="password"
           autoComplete="new-password"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          hint={`Use ${PASSWORD_MIN} or more characters`}
+          hint={`En az ${PASSWORD_MIN} karakter kullan`}
         />
         <div>
           <BirthdayFields value={birthday} onChange={setBirthday} />
           <FieldNote
-            hint="You must be 13 or older. Your birthday is never shown to anyone."
+            hint="13 yaşından büyük olmalısın. Doğum günün kimseye gösterilmez."
             error={ageProblem ? accountErrorText(ageProblem) : null}
           />
         </div>
@@ -134,14 +134,14 @@ export function SignupForm({ next, yapin = false }: { next: string; yapin?: bool
             href={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`}
             className="-ml-2 rounded px-2 py-2 text-[14px] font-medium text-[var(--link)] hover:bg-hover"
           >
-            Sign in instead
+            Zaten hesabım var
           </Link>
           <button
             type="submit"
             disabled={busy || !email || !username || !password || !birthdate}
             className="btn-blue !normal-case rounded"
           >
-            {busy ? "Creating account" : "Create account"}
+            {busy ? "Hesap oluşturuluyor" : "Hesap oluştur"}
           </button>
         </div>
       </form>

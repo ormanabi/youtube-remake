@@ -20,6 +20,7 @@ type StreamJoinRow = {
       handle: string;
       name: string;
       avatar_url: string | null;
+      verified?: boolean;
     } | null;
   } | null;
 };
@@ -94,7 +95,7 @@ export async function listLiveStreams(channelId?: string): Promise<{
   let query = supabase
     .from("live_streams")
     .select(
-      "video_id, status, stream_mode, started_at, videos!inner(id, title, visibility, thumbnail_url, views, channels!inner(id, handle, name, avatar_url))",
+      "video_id, status, stream_mode, started_at, videos!inner(id, title, visibility, thumbnail_url, views, channels!inner(id, handle, name, avatar_url, verified))",
     )
     .order("started_at", { ascending: false })
     .limit(48);
@@ -131,6 +132,7 @@ export async function listLiveStreams(channelId?: string): Promise<{
         handle: ch.handle,
         name: ch.name,
         avatarUrl: ch.avatar_url,
+        verified: Boolean(ch.verified),
       },
     };
     if (card.status === "live") liveNow.push(card);

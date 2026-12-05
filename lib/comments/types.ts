@@ -4,7 +4,7 @@
 
 import { isMode, type CommentsMode, type CommentSort } from "./rules.ts";
 
-export type CommentAuthor = { handle: string; name: string; avatarUrl: string | null };
+export type CommentAuthor = { handle: string; name: string; avatarUrl: string | null; verified?: boolean };
 
 export type Comment = {
   id: string;
@@ -51,6 +51,7 @@ export type CommentRow = {
   author_handle: string | null;
   author_name: string | null;
   author_avatar_url: string | null;
+  author_verified?: boolean | null;
   by_owner: boolean | null;
   mine: boolean | null;
   liked: boolean | null;
@@ -81,7 +82,7 @@ export function rowToComment(row: CommentRow): Comment {
     author:
       deleted || !row.author_handle
         ? null
-        : { handle: row.author_handle, name: row.author_name || row.author_handle, avatarUrl: row.author_avatar_url ?? null },
+        : { handle: row.author_handle, name: row.author_name || row.author_handle, avatarUrl: row.author_avatar_url ?? null, verified: row.author_verified === true },
     byOwner: row.by_owner === true,
     mine: row.mine === true,
     liked: row.liked === true,

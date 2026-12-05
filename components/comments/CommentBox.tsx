@@ -13,8 +13,8 @@ export function CommentBox({
   avatarName,
   avatarUrl,
   size = 40,
-  placeholder = "Add a public comment...",
-  submitLabel = "Comment",
+  placeholder = "Herkese açık yorum ekle...",
+  submitLabel = "Yorum yap",
   initial = "",
   autoFocus = false,
   alwaysOpen = false,
@@ -103,7 +103,7 @@ export function CommentBox({
               </span>
             )}
             <button type="button" onClick={cancel} className="btn-text" data-comment-cancel>
-              Cancel
+              İptal
             </button>
             <button
               type="button"

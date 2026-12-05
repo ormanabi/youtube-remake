@@ -8,7 +8,7 @@ import { ShortsFeed } from "./ShortsFeed";
 export function ShortsComingSoon({ state }: { state: string }) {
   return (
     <div data-shorts-state={state}>
-      <EmptyState title="No Shorts yet." hint="Check back soon." />
+      <EmptyState title="Henüz Shorts yok." hint="Yakında tekrar kontrol edin." />
     </div>
   );
 }
@@ -44,8 +44,8 @@ export async function ShortsView({ startId = null }: { startId?: string | null }
     case "missing":
       return (
         <div data-shorts-state="missing">
-          <ChannelMessage state="missing" title="This Short isn't available">
-            It may have been removed or made private. There are more on the Shorts page.
+          <ChannelMessage state="missing" title="Bu Short kullanılamıyor">
+            Kaldırılmış veya gizli yapılmış olabilir. Shorts sayfasında diğer videolara göz atabilirsiniz.
           </ChannelMessage>
         </div>
       );

@@ -7,6 +7,7 @@ export type WatchChannel = {
   name: string;
   avatarUrl: string | null;
   subscriberCount: number;
+  verified?: boolean;
 };
 
 export type WatchRendition = { name: string; width: number; height: number };

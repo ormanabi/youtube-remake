@@ -4,6 +4,9 @@
 -- every feature flag (except maintenance) on for everyone out of the box.
 -- Safe to run more than once.
 
+-- 0. Verified channel badge (set by the platform owner)
+alter table public.channels add column if not exists verified boolean not null default false;
+
 -- 1. Supabase Storage buckets (videos + thumbnails) ------------------------------------
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

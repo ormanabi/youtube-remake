@@ -82,8 +82,8 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
     } catch {
       setError(
         kind === "screen"
-          ? "Screen sharing was cancelled or blocked by your browser."
-          : "Camera or microphone permission was denied.",
+          ? "Ekran paylaşımı iptal edildi veya tarayıcı tarafından engellendi."
+          : "Kamera veya mikrofon izni reddedildi.",
       );
     }
   }
@@ -119,15 +119,15 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
     if (preview) return;
     const cleanTitle = title.trim();
     if (!cleanTitle) {
-      setError("Give your live stream a title.");
+      setError("Canlı yayınınıza bir başlık verin.");
       return;
     }
     if (mode === "webrtc" && !mediaStreamRef.current) {
-      setError("Turn on your camera or share your screen before going live.");
+      setError("Yayına geçmeden önce kameranızı açın veya ekran paylaşın.");
       return;
     }
     if (mode === "hls" && !/^https:\/\/.+\.m3u8(\?.*)?$/i.test(hlsUrl.trim())) {
-      setError("Enter a valid https://...m3u8 HLS stream URL.");
+      setError("Geçerli bir https://...m3u8 HLS yayın adresi girin.");
       return;
     }
 
@@ -338,17 +338,17 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <LiveIcon className="h-7 w-7 text-[var(--mark)]" />
-          <h1 className="text-[22px] font-normal leading-7 text-text">Live Control Room</h1>
+          <h1 className="text-[22px] font-normal leading-7 text-text">Canlı Yayın Kontrol Odası</h1>
           {phase === "live" && (
             <span className="ml-2 inline-flex items-center gap-1.5 rounded-[2px] bg-red px-2 py-0.5 text-[12px] font-medium uppercase text-white">
               <span className="h-2 w-2 rounded-full bg-white" />
-              Live · {viewerCount} watching
+              Canlı · {viewerCount} izleyici
             </span>
           )}
         </div>
         {watchUrl && phase === "live" && (
           <Link href={watchUrl} target="_blank" className="btn-text !text-[var(--link)]">
-            Open public watch page
+            İzleme sayfasını aç
           </Link>
         )}
       </div>
@@ -382,17 +382,17 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
                     <div className="grid h-full w-full place-items-center p-6 text-center text-white">
                       <div>
                         <CameraIcon className="mx-auto h-12 w-12 text-[#909090]" />
-                        <p className="mt-3 text-[16px]">Choose your camera or screen to start previewing</p>
+                        <p className="mt-3 text-[16px]">Önizlemeyi başlatmak için kameranızı veya ekranınızı seçin</p>
                         <div className="mt-4 flex flex-wrap justify-center gap-3">
                           <button type="button" onClick={() => void enableDevice("camera")} className="btn-blue">
-                            Enable webcam &amp; mic
+                            Kamera ve mikrofonu aç
                           </button>
                           <button
                             type="button"
                             onClick={() => void enableDevice("screen")}
                             className="inline-flex h-9 items-center rounded-[2px] border border-white/40 px-4 text-[14px] font-medium uppercase text-white hover:bg-white/10"
                           >
-                            Share screen
+                            Ekran paylaş
                           </button>
                         </div>
                       </div>
@@ -403,9 +403,9 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
                 <div className="grid h-full w-full place-items-center p-6 text-center text-white">
                   <div>
                     <LiveIcon className="mx-auto h-12 w-12 text-[var(--mark)]" />
-                    <p className="mt-3 text-[16px]">External HLS (.m3u8) Broadcast Mode</p>
+                    <p className="mt-3 text-[16px]">Harici HLS (.m3u8) Yayın Modu</p>
                     <p className="mt-1 text-[13px] text-[#aaaaaa]">
-                      Paste your HTTPS .m3u8 URL from OBS / MediaMTX / Cloudflare Stream below.
+                      OBS / MediaMTX / Cloudflare Stream üzerinden aldığınız HTTPS .m3u8 adresini aşağıya yapıştırın.
                     </p>
                   </div>
                 </div>
@@ -414,21 +414,21 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
 
             {mode === "webrtc" && streamReady && phase === "setup" && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#303030] bg-[#181818] px-4 py-2.5 text-[13px] text-white">
-                <span>Source: {sourceKind === "screen" ? "Screen share" : "Webcam & microphone"}</span>
+                <span>Kaynak: {sourceKind === "screen" ? "Ekran paylaşımı" : "Kamera ve mikrofon"}</span>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => void enableDevice("camera")}
                     className="rounded-[2px] px-2.5 py-1 text-[12px] uppercase hover:bg-white/10"
                   >
-                    Switch to webcam
+                    Kameraya geç
                   </button>
                   <button
                     type="button"
                     onClick={() => void enableDevice("screen")}
                     className="rounded-[2px] px-2.5 py-1 text-[12px] uppercase hover:bg-white/10"
                   >
-                    Switch to screen
+                    Ekrana geç
                   </button>
                 </div>
               </div>
@@ -438,14 +438,14 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
           {/* Stream configuration / controls */}
           {phase === "ended" ? (
             <div className="rounded-[2px] border border-divider bg-surface p-6 text-center">
-              <p className="text-[20px] text-text">Stream ended</p>
+              <p className="text-[20px] text-text">Yayın sona erdi</p>
               <p className="mt-1 text-[14px] text-text-2">
-                Your broadcast has ended and any recorded replay is saved to your channel videos.
+                Canlı yayınınız tamamlandı ve kaydedilen tekrar videosu kanalınıza eklendi.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 {watchUrl && (
                   <Link href={watchUrl} className="btn-blue">
-                    Watch replay
+                    Yayın tekrarını izle
                   </Link>
                 )}
                 <button
@@ -457,7 +457,7 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
                   }}
                   className="btn-text"
                 >
-                  Start a new stream
+                  Yeni yayın başlat
                 </button>
               </div>
             </div>
@@ -472,7 +472,7 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
                       mode === "webrtc" ? "border-[var(--link)] text-[var(--link)]" : "border-transparent text-text-2"
                     }`}
                   >
-                    Webcam / Screen (Browser)
+                    Kamera / Ekran (Tarayıcı)
                   </button>
                   <button
                     type="button"
@@ -484,20 +484,20 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
                       mode === "hls" ? "border-[var(--link)] text-[var(--link)]" : "border-transparent text-text-2"
                     }`}
                   >
-                    OBS / External HLS (.m3u8)
+                    OBS / Harici HLS (.m3u8)
                   </button>
                 </div>
               )}
 
               <div className="space-y-4">
                 <label className="block rounded-[4px] border border-[var(--input-border)] px-3 pb-2 pt-2 focus-within:border-[var(--focus)]">
-                  <span className="block text-[12px] text-text-2">Title (required)</span>
+                  <span className="block text-[12px] text-text-2">Başlık (zorunlu)</span>
                   <input
                     type="text"
                     value={title}
                     maxLength={TITLE_MAX}
                     disabled={phase !== "setup"}
-                    placeholder="Add a title that describes your stream"
+                    placeholder="Yayınınızı anlatan bir başlık ekleyin"
                     onChange={(e) => setTitle(e.target.value)}
                     className="mt-1 w-full bg-transparent text-[15px] text-text outline-none placeholder:text-text-3"
                   />
@@ -505,7 +505,7 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
 
                 {mode === "hls" && (
                   <label className="block rounded-[4px] border border-[var(--input-border)] px-3 pb-2 pt-2 focus-within:border-[var(--focus)]">
-                    <span className="block text-[12px] text-text-2">HLS Stream URL (.m3u8)</span>
+                    <span className="block text-[12px] text-text-2">HLS Yayın Adresi (.m3u8)</span>
                     <input
                       type="url"
                       value={hlsUrl}
@@ -518,13 +518,13 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
                 )}
 
                 <label className="block rounded-[4px] border border-[var(--input-border)] px-3 pb-2 pt-2 focus-within:border-[var(--focus)]">
-                  <span className="block text-[12px] text-text-2">Description</span>
+                  <span className="block text-[12px] text-text-2">Açıklama</span>
                   <textarea
                     rows={3}
                     value={description}
                     maxLength={DESCRIPTION_MAX}
                     disabled={phase !== "setup"}
-                    placeholder="Tell viewers what this live stream is about"
+                    placeholder="İzleyicilere yayınınızın konusunu anlatın"
                     onChange={(e) => setDescription(e.target.value)}
                     className="mt-1 w-full resize-y bg-transparent text-[15px] text-text outline-none placeholder:text-text-3"
                   />
@@ -532,15 +532,15 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
 
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                   <label className="flex items-center gap-2 text-[14px] text-text">
-                    <span className="text-text-2">Visibility:</span>
+                    <span className="text-text-2">Görünürlük:</span>
                     <select
                       value={visibility}
                       disabled={phase !== "setup"}
                       onChange={(e) => setVisibility(e.target.value as Visibility)}
                       className="h-9 rounded-[2px] border border-[var(--input-border)] bg-surface px-3 text-[14px] text-text outline-none"
                     >
-                      <option value="public">Public</option>
-                      <option value="unlisted">Unlisted</option>
+                      <option value="public">Herkese açık</option>
+                      <option value="unlisted">Liste dışı</option>
                     </select>
                   </label>
 
@@ -552,7 +552,7 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
                       className="inline-flex h-10 items-center gap-2 rounded-[2px] bg-red px-5 text-[14px] font-medium uppercase text-white hover:opacity-95 disabled:opacity-50"
                     >
                       <LiveIcon className="h-5 w-5" />
-                      {phase === "starting" ? "Starting..." : "Go live"}
+                      {phase === "starting" ? "Başlatılıyor..." : "Canlı yayına geç"}
                     </button>
                   ) : (
                     <button
@@ -561,7 +561,7 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
                       onClick={() => void endStream()}
                       className="inline-flex h-10 items-center gap-2 rounded-[2px] bg-red px-5 text-[14px] font-medium uppercase text-white hover:opacity-95 disabled:opacity-50"
                     >
-                      {phase === "ending" ? "Ending & saving replay..." : "End stream"}
+                      {phase === "ending" ? "Bitiriliyor ve kaydediliyor..." : "Yayını bitir"}
                     </button>
                   )}
                 </div>
@@ -576,9 +576,9 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
           ) : (
             <div className="flex h-[480px] flex-col items-center justify-center rounded-[2px] border border-divider bg-surface p-6 text-center">
               <LiveIcon className="h-12 w-12 text-text-3" />
-              <p className="mt-3 text-[15px] font-medium text-text">Live chat will appear here</p>
+              <p className="mt-3 text-[15px] font-medium text-text">Canlı sohbet burada görünecek</p>
               <p className="mt-1 text-[13px] text-text-2">
-                Click <strong>Go live</strong> to open your chat room and start broadcasting to viewers.
+                Sohbet odasını açmak ve izleyicilere yayına başlamak için <strong>Canlı yayına geç</strong> düğmesine tıklayın.
               </p>
             </div>
           )}

@@ -6,7 +6,7 @@ import { VideoTable, VideoTableSkeleton } from "@/components/upload/VideoTable";
 import { studioOn } from "@/lib/studio/server";
 import { myVideos } from "@/lib/upload/server";
 
-export const metadata = { title: "Channel videos | sloptube" };
+export const metadata = { title: "Kanal videoları | LahmacunTube" };
 
 async function VideosGate() {
   // With the creator studio on, Content (feature 12) takes over this list.

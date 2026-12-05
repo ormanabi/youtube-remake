@@ -7,7 +7,7 @@ import { playbackUrls } from "../watch/media.ts";
 /** channel_shorts: one channel's shorts (feature 11), newest first. */
 export type FeedKind = "newest" | "trending" | "channel" | "channel_shorts";
 
-export type FeedChannel = { id: string; handle: string; name: string; avatarUrl: string | null };
+export type FeedChannel = { id: string; handle: string; name: string; avatarUrl: string | null; verified?: boolean };
 
 export type FeedCard = {
   id: string;
@@ -40,6 +40,7 @@ export type FeedRow = {
   channel_handle: string;
   channel_name: string;
   channel_avatar_url: string | null;
+  channel_verified?: boolean | null;
   /** From 013 on; older rows and related_videos() have none. */
   is_short?: boolean | null;
 };
@@ -87,6 +88,7 @@ export function rowToCard(row: FeedRow, publicBase: string | null): FeedCard {
       handle: row.channel_handle,
       name: row.channel_name,
       avatarUrl: row.channel_avatar_url,
+      verified: row.channel_verified === true,
     },
     isShort: row.is_short === true,
   };

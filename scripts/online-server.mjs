@@ -95,8 +95,14 @@ db.exec(`
     handle_changed_at TEXT,
     subscriber_count INTEGER NOT NULL DEFAULT 0,
     video_count INTEGER NOT NULL DEFAULT 0,
+    verified INTEGER NOT NULL DEFAULT 0,
     comments_default TEXT NOT NULL DEFAULT 'on',
     created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
   );
 
   CREATE TABLE IF NOT EXISTS videos (
@@ -293,155 +299,77 @@ const FFMPEG_BIN = findExecutable("ffmpeg", [
   ),
 ]);
 
-function seedStarterContent() {
-  const existing = db.prepare("SELECT COUNT(*) AS c FROM videos").get().c;
-  if (existing > 0) return;
-
-  console.log("Seeding initial starter channels & videos...");
-  const now = Date.now();
-  const hour = 3_600_000;
-  const starterChannels = [
-    {
-      id: "c1500000-0000-4000-8000-000000000001",
-      owner: "a1500000-0000-4000-8000-000000000001",
-      handle: "techcraft",
-      name: "TechCraft Studio",
-      desc: "Coding experiments, retro web builds, and hardware teardowns.",
-      subs: 18400,
-    },
-    {
-      id: "c1500000-0000-4000-8000-000000000002",
-      owner: "a1500000-0000-4000-8000-000000000002",
-      handle: "desklab",
-      name: "Desk Setup Lab",
-      desc: "Minimal workspaces, keyboards, audio gear, and lighting.",
-      subs: 4920,
-    },
-    {
-      id: "c1500000-0000-4000-8000-000000000003",
-      owner: "a1500000-0000-4000-8000-000000000003",
-      handle: "trailnotes",
-      name: "Trail Notes",
-      desc: "Alpine hikes, camp cooking, and quiet nature films.",
-      subs: 45100,
-    },
-  ];
-
-  for (const c of starterChannels) {
-    const created = new Date(now - 120 * 24 * hour).toISOString();
-    db.prepare("INSERT OR IGNORE INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)").run(
-      c.owner,
-      `${c.handle}@starter.local`,
-      "seeded",
-      created,
-    );
-    db.prepare(
-      "INSERT OR IGNORE INTO profiles (id, username, display_name, onboarded, role, created_at) VALUES (?, ?, ?, 1, 'user', ?)",
-    ).run(c.owner, c.handle, c.name, created);
-    db.prepare(
-      "INSERT OR IGNORE INTO channels (id, owner_id, handle, name, description, subscriber_count, video_count, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)",
-    ).run(c.id, c.owner, c.handle, c.name, c.desc, c.subs, created);
-  }
-
-  const starterVideos = [
-    { id: "f1500000-0000-4000-8000-000000000001", ch: 0, title: "We rebuilt the classic 2019 YouTube UI from scratch", views: 54200, dur: 6, short: 0 },
-    { id: "f1500000-0000-4000-8000-000000000002", ch: 1, title: "Cleanest 2026 Developer Desk Tour & Cable Management", views: 19300, dur: 6, short: 0 },
-    { id: "f1500000-0000-4000-8000-000000000003", ch: 2, title: "Sunrise Hike to the Old Mountain Lookout (4K)", views: 88400, dur: 6, short: 0 },
-    { id: "f1500000-0000-4000-8000-000000000004", ch: 0, title: "How Live WebRTC Streaming Works Under the Hood", views: 12700, dur: 6, short: 0 },
-    { id: "f1500000-0000-4000-8000-000000000005", ch: 1, title: "Custom Mechanical Keyboard Sound Test: 6 Switches", views: 7650, dur: 6, short: 0 },
-    { id: "f1500000-0000-4000-8000-000000000006", ch: 2, title: "Campfire Cast Iron Skillet Bread in 10 Minutes", views: 31900, dur: 6, short: 0 },
-    { id: "f1500000-0000-4000-8000-000000000101", ch: 0, title: "One CSS Grid trick every frontend dev should know", views: 24100, dur: 6, short: 1 },
-    { id: "f1500000-0000-4000-8000-000000000102", ch: 1, title: "60-second cable tray fix", views: 9400, dur: 6, short: 1 },
-    { id: "f1500000-0000-4000-8000-000000000103", ch: 2, title: "Morning fog rolling over the ridge", views: 61200, dur: 6, short: 1 },
-  ];
-
-  // Generate shared HLS clip + per-video WebP thumbnails if ffmpeg is present.
-  const sharedClipDir = join(hlsRoot, "_shared");
-  if (FFMPEG_BIN && !existsSync(join(sharedClipDir, "master.m3u8"))) {
-    mkdirSync(sharedClipDir, { recursive: true });
-    const srcMp4 = join(hlsRoot, "_source.mp4");
-    spawnSync(FFMPEG_BIN, [
-      "-hide_banner", "-loglevel", "error", "-y",
-      "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=6",
-      "-f", "lavfi", "-i", "sine=frequency=330:sample_rate=48000:duration=6",
-      "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", srcMp4,
-    ]);
-    spawnSync(
-      FFMPEG_BIN,
-      buildEncodeArgs({ input: srcMp4, renditions: pickRenditions({ width: 640, height: 360, fps: 30 }), hasAudio: true, segmentSeconds: 2 }),
-      { cwd: sharedClipDir },
-    );
-  }
-
-  starterVideos.forEach((v, idx) => {
-    const ch = starterChannels[v.ch];
-    const vDir = join(hlsRoot, v.id);
-    mkdirSync(vDir, { recursive: true });
-    if (FFMPEG_BIN && !existsSync(join(vDir, "thumb-1.webp"))) {
-      spawnSync(FFMPEG_BIN, [
-        "-hide_banner", "-loglevel", "error", "-y",
-        "-f", "lavfi", "-i", `testsrc2=size=${v.short ? "360x640" : "640x360"}:rate=1:duration=1`,
-        "-vf", `hue=h=${(idx * 45) % 360}:s=0.85`, "-frames:v", "1", "-c:v", "libwebp", "-quality", "75",
-        join(vDir, "thumb-1.webp"),
-      ]);
-    }
-    const pub = new Date(now - (idx * 5 + 1) * hour).toISOString();
-    db.prepare(
-      `INSERT OR IGNORE INTO videos (
-        id, channel_id, owner_id, title, description, visibility, status,
-        duration_s, width, height, hls_key, renditions, views, like_count, comment_count,
-        is_short, created_at, published_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, 'public', 'ready', ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
-    ).run(
-      v.id,
-      ch.id,
-      ch.owner,
-      v.title,
-      `${v.title}\n\nUploaded on ${ch.name}. Create an account to upload your own videos, comment, post in Community, or go Live!`,
-      v.dur,
-      v.short ? 360 : 640,
-      v.short ? 640 : 360,
-      `hls/${v.id}/master.m3u8`,
-      JSON.stringify([{ name: "360p", width: v.short ? 360 : 640, height: v.short ? 640 : 360 }]),
-      v.views,
-      Math.round(v.views / 18),
-      v.short,
-      pub,
-      pub,
-      pub,
-    );
-    db.prepare(
-      `INSERT OR IGNORE INTO comments (id, video_id, user_id, body, like_count, hearted, created_at)
-       VALUES (?, ?, ?, ?, ?, 1, ?)`,
-    ).run(
-      randomUUID(),
-      v.id,
-      starterChannels[(v.ch + 1) % 3].owner,
-      "Awesome video! Classic YouTube layout feels so fast and clean.",
-      14,
-      pub,
-    );
-  });
-
-  for (const c of starterChannels) {
-    const cnt = db.prepare("SELECT COUNT(*) AS c FROM videos WHERE channel_id = ? AND visibility = 'public' AND status = 'ready'").get(c.id).c;
-    db.prepare("UPDATE channels SET video_count = ? WHERE id = ?").run(cnt, c.id);
-  }
-
-  db.prepare(
-    `INSERT OR IGNORE INTO community_posts (id, channel_id, owner_id, body, poll_options, like_count, created_at)
-     VALUES (?, ?, ?, ?, ?, 48, ?)`,
-  ).run(
-    "d1500000-0000-4000-8000-000000000001",
-    starterChannels[0].id,
-    starterChannels[0].owner,
-    "Welcome to the new YouTube Remake! Sign up from the top right to create your channel, upload MP4/WebM videos or Shorts, post polls, and stream live from your camera or screen. Which feature are you trying first?",
-    JSON.stringify(["Uploading a video", "Going Live (Webcam / Screen)", "Shorts feed", "Community polls"]),
-    new Date(now - 2 * hour).toISOString(),
-  );
+try {
+  db.exec("ALTER TABLE channels ADD COLUMN verified INTEGER NOT NULL DEFAULT 0");
+} catch {
+  // Column already exists.
 }
 
-seedStarterContent();
+/** The reserved owner name. Only the account whose e-mail is OWNER_EMAIL may use it. */
+function isGekdake(value) {
+  return typeof value === "string" && value.trim().replace(/^@/, "").toLowerCase() === "gekdake";
+}
+
+function ownerEmail() {
+  const fromEnv = process.env.OWNER_EMAIL?.trim().toLowerCase();
+  if (fromEnv) return fromEnv;
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'OWNER_EMAIL'").get();
+  return row?.value?.trim().toLowerCase() || "";
+}
+
+/** True only for a request made on this computer, never one that came through the public tunnel. */
+function isLocalRequest(req) {
+  if (req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"] || req.headers["cf-ray"]) return false;
+  const addr = req.socket?.remoteAddress ?? "";
+  return addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1";
+}
+
+/**
+ * The Gekdake owner is claimed once by the first account that registers or claims Gekdake,
+ * and is then permanently locked to that account's e-mail address.
+ */
+function claimOwnerIfUnset(email) {
+  const clean = String(email ?? "").trim().toLowerCase();
+  if (!clean) return false;
+  const current = ownerEmail();
+  if (current) return current === clean;
+  setSetting("OWNER_EMAIL", clean);
+  return true;
+}
+function isOwnerUserId(userId) {
+  const email = ownerEmail();
+  if (!userId) return false;
+  const u = db.prepare("SELECT email FROM users WHERE id = ?").get(userId);
+  if (!u?.email) return false;
+  if (!email) return false;
+  return u.email.toLowerCase() === email;
+}
+
+function syncOwnerPrivileges() {
+  // Clean up any legacy seeded bot accounts if present.
+  const bots = db.prepare("SELECT id FROM users WHERE password_hash = 'seeded'").all();
+  for (const b of bots) {
+    db.prepare("DELETE FROM videos WHERE owner_id = ?").run(b.id);
+    db.prepare("DELETE FROM community_posts WHERE owner_id = ?").run(b.id);
+    db.prepare("DELETE FROM comments WHERE user_id = ?").run(b.id);
+    db.prepare("DELETE FROM channels WHERE owner_id = ?").run(b.id);
+    db.prepare("DELETE FROM profiles WHERE id = ?").run(b.id);
+    db.prepare("DELETE FROM users WHERE id = ?").run(b.id);
+  }
+  // Nobody is admin or verified unless their e-mail is the owner's e-mail.
+  const email = ownerEmail();
+  db.prepare("UPDATE profiles SET role = 'user'").run();
+  db.prepare("UPDATE channels SET verified = 0").run();
+  if (email) {
+    const owner = db.prepare("SELECT id FROM users WHERE lower(email) = ?").get(email);
+    if (owner) {
+      db.prepare("UPDATE profiles SET role = 'admin' WHERE id = ?").run(owner.id);
+      db.prepare("UPDATE channels SET verified = 1 WHERE owner_id = ?").run(owner.id);
+    }
+  }
+}
+
+syncOwnerPrivileges();
 
 // 2. Password & JWT Helpers -----------------------------------------------------------
 
@@ -769,6 +697,7 @@ function hydrateChannel(row) {
   if (!row) return null;
   return {
     ...row,
+    verified: Boolean(row.verified),
     links: parseJsonCol(row.links, []),
   };
 }
@@ -789,6 +718,7 @@ function hydrateVideoFeedRow(v) {
     channel_handle: ch?.handle ?? "channel",
     channel_name: ch?.name ?? "Channel",
     channel_avatar_url: ch?.avatar_url ?? null,
+    channel_verified: Boolean(ch?.verified),
     is_short: Boolean(v.is_short),
   };
 }
@@ -824,9 +754,14 @@ function ensureUserChannel(userId, handleRaw, displayName) {
   }
   const chId = randomUUID();
   const created = nowIso();
+  const owner = isOwnerUserId(userId);
+  const verified = owner ? 1 : 0;
+  // The reserved name is only for the owner; everybody else gets a different handle and name.
+  if (!owner && isGekdake(candidate)) candidate = `${candidate}_`;
+  const shownName = owner ? "Gekdake" : isGekdake(displayName) ? `${displayName}_` : displayName || candidate;
   db.prepare(
-    "INSERT INTO channels (id, owner_id, handle, name, description, created_at) VALUES (?, ?, ?, ?, '', ?)",
-  ).run(chId, userId, candidate, displayName || candidate, created);
+    "INSERT INTO channels (id, owner_id, handle, name, description, verified, created_at) VALUES (?, ?, ?, ?, '', ?, ?)",
+  ).run(chId, userId, candidate, shownName, verified, created);
   return db.prepare("SELECT * FROM channels WHERE id = ?").get(chId);
 }
 
@@ -858,6 +793,49 @@ function sendJson(res, status, data, extraHeaders = {}) {
 
 function sendRpcError(res, message, status = 400) {
   return sendJson(res, status, { code: "P0001", message });
+}
+
+const oauthStates = new Map(); // state -> { redirectTo, codeChallenge, reqOrigin, createdAt }
+const pkceCodes = new Map(); // code -> { userId, codeChallenge, createdAt }
+
+function getSetting(key) {
+  if (process.env[key]?.trim()) return process.env[key].trim();
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = ?").get(key);
+  return row?.value?.trim() || "";
+}
+
+function setSetting(key, value) {
+  db.prepare(
+    "INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+  ).run(key, String(value ?? "").trim());
+}
+
+function requestOriginOf(req) {
+  const proto = String(req.headers["x-forwarded-proto"] ?? "http").split(",")[0].trim();
+  const host = String(req.headers["x-forwarded-host"] ?? req.headers.host ?? `localhost:${GATEWAY_PORT}`)
+    .split(",")[0]
+    .trim();
+  return `${proto}://${host}`;
+}
+
+function sendHtml(res, status, html) {
+  if (res.headersSent || res.writableEnded) return true;
+  res.writeHead(status, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+  res.end(html);
+  return true;
+}
+
+function sendRedirect(res, location) {
+  if (res.headersSent || res.writableEnded) return true;
+  res.writeHead(302, { location, "cache-control": "no-store" });
+  res.end();
+  return true;
+}
+
+async function readFormBody(req) {
+  let raw = "";
+  for await (const chunk of req) raw += chunk;
+  return new URLSearchParams(raw);
 }
 
 // 6. Supabase REST / Auth / Storage Request Handler -----------------------------------
@@ -1003,6 +981,130 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
   if (url.pathname.startsWith("/auth/v1/")) {
     const sub = url.pathname.slice("/auth/v1".length);
 
+    if (sub === "/authorize" && req.method === "GET") {
+      const redirectTo = url.searchParams.get("redirect_to") || `${requestOriginOf(req)}/auth/callback?next=/`;
+      const codeChallenge = url.searchParams.get("code_challenge") || "";
+      const reqOrigin = requestOriginOf(req);
+      const clientId = getSetting("GOOGLE_CLIENT_ID");
+      const clientSecret = getSetting("GOOGLE_CLIENT_SECRET");
+
+      if (clientId && clientSecret) {
+        const state = randomUUID();
+        oauthStates.set(state, { redirectTo, codeChallenge, reqOrigin, createdAt: Date.now() });
+        const googleAuth = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+        googleAuth.searchParams.set("client_id", clientId);
+        googleAuth.searchParams.set("redirect_uri", `${reqOrigin}/auth/v1/callback`);
+        googleAuth.searchParams.set("response_type", "code");
+        googleAuth.searchParams.set("scope", "openid email profile");
+        googleAuth.searchParams.set("state", state);
+        googleAuth.searchParams.set("prompt", "select_account");
+        return sendRedirect(res, googleAuth.toString());
+      }
+
+      const callbackUri = `${reqOrigin}/auth/v1/callback`;
+      const authorizeAgain = `/auth/v1/authorize?${url.searchParams.toString()}`;
+      return sendHtml(
+        res,
+        200,
+        `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Google ile Giriş Kurulumu | LahmacunTube</title>
+<style>body{margin:0;background:#f9f9f9;color:#030303;font-family:Roboto,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}.card{background:#fff;border:1px solid #dadce0;border-radius:8px;max-width:480px;width:100%;padding:32px}.logo{display:flex;align-items:center;justify-content:center;gap:6px;font-size:22px;font-weight:700;letter-spacing:-1px;margin-bottom:16px}h1{font-size:20px;font-weight:500;margin:0 0 8px;text-align:center}p{font-size:14px;line-height:20px;color:#606060;margin:0 0 16px}code{display:block;background:#f2f2f2;padding:10px 12px;border-radius:4px;font-size:12px;word-break:break-all;margin:6px 0 16px;color:#030303}label{display:block;font-size:12px;color:#606060;margin-bottom:4px}input{width:100%;box-sizing:border-box;height:42px;border:1px solid #ccc;border-radius:4px;padding:0 12px;font-size:14px;margin-bottom:14px}.btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 18px;border-radius:4px;background:#065fd4;color:#fff;font-weight:500;font-size:14px;border:none;cursor:pointer;text-decoration:none}.row{display:flex;align-items:center;justify-content:space-between;margin-top:8px}a.back{color:#065fd4;text-decoration:none;font-size:14px}</style></head>
+<body><div class="card">
+<div class="logo"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M21.58 7.19a2.51 2.51 0 0 0-1.77-1.77C18.25 5 12 5 12 5s-6.25 0-7.81.42a2.51 2.51 0 0 0-1.77 1.77C2 8.75 2 12 2 12s0 3.25.42 4.81a2.51 2.51 0 0 0 1.77 1.77C5.75 19 12 19 12 19s6.25 0 7.81-.42a2.51 2.51 0 0 0 1.77-1.77C22 15.25 22 12 22 12s0-3.25-.42-4.81z" fill="#ff0000"/><path d="M9.75 15.02l5.5-3.02-5.5-3.02v6.04z" fill="#fff"/></svg><span>LahmacunTube</span></div>
+<h1>Google ile Giriş Bağlantısı</h1>
+<p>Gerçek Google hesaplarıyla giriş yapılabilmesi için <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" style="color:#065fd4">Google Cloud Console &gt; Credentials</a> sayfasından bir <b>OAuth 2.0 İstemci Kimliği (Web uygulaması)</b> oluşturup aşağıdaki yönlendirme adresini ekleyin:</p>
+<label>Yetkili Yönlendirme URI'si (Authorized redirect URI)</label>
+<code>${callbackUri}</code>
+<form method="POST" action="/auth/v1/google-config">
+<input type="hidden" name="return_to" value="${authorizeAgain.replace(/"/g, "&quot;")}">
+<label>Google Client ID</label>
+<input name="client_id" required placeholder="1234567890-xxxx.apps.googleusercontent.com">
+<label>Google Client Secret</label>
+<input name="client_secret" type="password" required placeholder="GOCSPX-...">
+<div class="row">
+<a class="back" href="/login">E-posta ile girişe dön</a>
+<button class="btn" type="submit">Kaydet ve Google'a Bağlan</button>
+</div>
+</form></div></body></html>`,
+      );
+    }
+
+    if (sub === "/google-config" && req.method === "POST") {
+      const existingCid = getSetting("GOOGLE_CLIENT_ID");
+      const me = currentUserFromReq(req);
+      if (existingCid && !isLocalRequest(req) && !(me && isOwnerUserId(me.id))) {
+        return sendRedirect(res, "/login");
+      }
+      const form = await readFormBody(req);
+      const cid = String(form.get("client_id") ?? "").trim();
+      const csec = String(form.get("client_secret") ?? "").trim();
+      const ret = String(form.get("return_to") ?? "/login");
+      if (cid && csec) {
+        setSetting("GOOGLE_CLIENT_ID", cid);
+        setSetting("GOOGLE_CLIENT_SECRET", csec);
+      }
+      return sendRedirect(res, ret.startsWith("/") ? ret : "/login");
+    }
+
+    if (sub === "/callback" && req.method === "GET") {
+      const code = url.searchParams.get("code") || "";
+      const state = url.searchParams.get("state") || "";
+      const saved = oauthStates.get(state);
+      oauthStates.delete(state);
+      if (!code || !saved) return sendRedirect(res, "/login?error=callback");
+
+      const clientId = getSetting("GOOGLE_CLIENT_ID");
+      const clientSecret = getSetting("GOOGLE_CLIENT_SECRET");
+      try {
+        const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            code,
+            client_id: clientId,
+            client_secret: clientSecret,
+            redirect_uri: `${saved.reqOrigin}/auth/v1/callback`,
+            grant_type: "authorization_code",
+          }),
+        });
+        const tokenJson = await tokenRes.json();
+        if (!tokenRes.ok || !tokenJson.access_token) return sendRedirect(res, "/login?error=callback");
+
+        const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+          headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+        });
+        const info = await infoRes.json();
+        const email = String(info.email ?? "").trim().toLowerCase();
+        if (!infoRes.ok || !email) return sendRedirect(res, "/login?error=callback");
+
+        let uRow = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
+        if (!uRow) {
+          const id = randomUUID();
+          const created = nowIso();
+          const rawName = String(info.name || email.split("@")[0]).trim();
+          const claimed = isGekdake(rawName) ? claimOwnerIfUnset(email, req) : email === ownerEmail();
+          const displayName = isGekdake(rawName) && !claimed ? `${rawName}_` : rawName;
+          const role = claimed ? "admin" : "user";
+          db.prepare("INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)").run(
+            id,
+            email,
+            `google:${randomUUID()}`,
+            created,
+          );
+          db.prepare(
+            "INSERT INTO profiles (id, username, display_name, avatar_url, onboarded, role, created_at) VALUES (?, NULL, ?, ?, 0, ?, ?)",
+          ).run(id, displayName, info.picture || null, role, created);
+          uRow = db.prepare("SELECT * FROM users WHERE id = ?").get(id);
+        }
+
+        const authCode = randomUUID();
+        pkceCodes.set(authCode, { userId: uRow.id, codeChallenge: saved.codeChallenge, createdAt: Date.now() });
+        const sep = saved.redirectTo.includes("?") ? "&" : "?";
+        return sendRedirect(res, `${saved.redirectTo}${sep}code=${encodeURIComponent(authCode)}`);
+      } catch {
+        return sendRedirect(res, "/login?error=callback");
+      }
+    }
+
     if (sub === "/signup" && req.method === "POST") {
       const body = await readJsonBody(req);
       const email = String(body.email ?? "").trim().toLowerCase();
@@ -1024,9 +1126,13 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
 
       const id = randomUUID();
       const created = nowIso();
-      // First real registered user becomes admin automatically!
-      const realUsers = db.prepare("SELECT COUNT(*) AS c FROM users WHERE password_hash <> 'seeded'").get().c;
-      const role = realUsers === 0 ? "admin" : "user";
+      const ownerMatch = isGekdake(username) ? claimOwnerIfUnset(email, req) : email === ownerEmail();
+      // Once Gekdake is claimed by the owner, nobody else may register it.
+      if (isGekdake(username) && !ownerMatch) {
+        return sendJson(res, 400, { msg: "username_taken", message: "username_taken" });
+      }
+      const role = ownerMatch ? "admin" : "user";
+      const display = ownerMatch ? "Gekdake" : username ?? email.split("@")[0];
 
       db.prepare("INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)").run(
         id,
@@ -1037,10 +1143,10 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
       const onboarded = username && birthdate ? 1 : 0;
       db.prepare(
         "INSERT INTO profiles (id, username, display_name, birthdate, onboarded, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      ).run(id, username, username ?? email.split("@")[0], birthdate, onboarded, role, created);
+      ).run(id, username, display, birthdate, onboarded, role, created);
 
       if (onboarded) {
-        ensureUserChannel(id, username, username);
+        ensureUserChannel(id, username, display);
       }
 
       const uRow = db.prepare("SELECT * FROM users WHERE id = ?").get(id);
@@ -1051,6 +1157,22 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
     if (sub === "/token" && req.method === "POST") {
       const grant = url.searchParams.get("grant_type");
       const body = await readJsonBody(req);
+      if (grant === "pkce") {
+        const authCode = String(body.auth_code ?? "");
+        const verifier = String(body.code_verifier ?? "");
+        const entry = pkceCodes.get(authCode);
+        pkceCodes.delete(authCode);
+        if (!entry) return sendJson(res, 400, { error: "invalid_grant", error_description: "Invalid auth code" });
+        if (entry.codeChallenge) {
+          const computed = createHash("sha256").update(verifier).digest("base64url");
+          if (computed !== entry.codeChallenge && verifier !== entry.codeChallenge) {
+            return sendJson(res, 400, { error: "invalid_grant", error_description: "PKCE verification failed" });
+          }
+        }
+        const u = db.prepare("SELECT * FROM users WHERE id = ?").get(entry.userId);
+        if (!u) return sendJson(res, 400, { error: "invalid_grant", error_description: "User not found" });
+        return sendJson(res, 200, makeSession(u).session);
+      }
       if (grant === "refresh_token") {
         const claims = verifyJwt(body.refresh_token);
         const u = claims?.sub ? db.prepare("SELECT * FROM users WHERE id = ?").get(claims.sub) : null;
@@ -1127,13 +1249,17 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
         if (ageOn(bdate) < 13) return sendRpcError(res, "too_young");
         const conflict = db.prepare("SELECT id FROM profiles WHERE username = ? AND id <> ?").get(uname, me.id);
         if (conflict) return sendRpcError(res, "username_taken");
-        db.prepare("UPDATE profiles SET username = ?, display_name = COALESCE(NULLIF(display_name,''), ?), birthdate = ?, onboarded = 1 WHERE id = ?").run(
-          uname,
-          uname,
-          bdate,
-          me.id,
-        );
-        ensureUserChannel(me.id, uname, uname);
+        const meEmail = db.prepare("SELECT email FROM users WHERE id = ?").get(me.id)?.email ?? "";
+        const ownerMatch = isGekdake(uname) ? claimOwnerIfUnset(meEmail, req) : isOwnerUserId(me.id);
+        if (isGekdake(uname) && !ownerMatch) return sendRpcError(res, "username_taken");
+        const shownName = ownerMatch ? "Gekdake" : uname;
+        db.prepare(
+          "UPDATE profiles SET username = ?, display_name = CASE WHEN ? = 1 THEN 'Gekdake' ELSE COALESCE(NULLIF(display_name,''), ?) END, birthdate = ?, onboarded = 1, role = CASE WHEN ? = 1 THEN 'admin' ELSE role END WHERE id = ?",
+        ).run(uname, ownerMatch ? 1 : 0, shownName, bdate, ownerMatch ? 1 : 0, me.id);
+        ensureUserChannel(me.id, uname, shownName);
+        if (ownerMatch) {
+          db.prepare("UPDATE channels SET verified = 1, name = 'Gekdake' WHERE owner_id = ?").run(me.id);
+        }
         return sendJson(res, 200, true);
       }
 
@@ -1155,10 +1281,17 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
       case "set_channel_handle": {
         if (!me) return sendRpcError(res, "not_signed_in", 401);
         const h = String(args.new_handle ?? args.handle ?? "").trim().toLowerCase().replace(/^@/, "");
+        const meEmail = db.prepare("SELECT email FROM users WHERE id = ?").get(me.id)?.email ?? "";
+        const ownerMatch = isGekdake(h) ? claimOwnerIfUnset(meEmail) : isOwnerUserId(me.id);
+        if (isGekdake(h) && !ownerMatch) return sendRpcError(res, "handle_taken");
         const conflict = db.prepare("SELECT owner_id FROM channels WHERE handle = ? AND owner_id <> ?").get(h, me.id);
         if (conflict) return sendRpcError(res, "handle_taken");
         const ts = nowIso();
         db.prepare("UPDATE channels SET handle = ?, handle_changed_at = ? WHERE owner_id = ?").run(h, ts, me.id);
+        if (ownerMatch) {
+          db.prepare("UPDATE profiles SET role = 'admin' WHERE id = ?").run(me.id);
+          db.prepare("UPDATE channels SET verified = 1 WHERE owner_id = ?").run(me.id);
+        }
         return sendJson(res, 200, [{ handle: h, handle_changed_at: ts }]);
       }
 
@@ -1291,6 +1424,7 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
             channel_handle: ch.handle,
             channel_name: ch.name,
             channel_avatar_url: ch.avatar_url,
+            channel_verified: Boolean(ch.verified),
             channel_subscriber_count: ch.subscriber_count,
           },
         ]);
@@ -1357,6 +1491,7 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
               channel_handle: ch?.handle ?? "channel",
               channel_name: ch?.name ?? "Channel",
               channel_avatar_url: ch?.avatar_url ?? null,
+    channel_verified: Boolean(ch?.verified),
               tier: 0,
               score: v.views + 1,
               as_of: now,
@@ -1390,6 +1525,7 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
             channel_handle: ch?.handle ?? "channel",
             channel_name: ch?.name ?? "Channel",
             channel_avatar_url: ch?.avatar_url ?? null,
+    channel_verified: Boolean(ch?.verified),
             is_short: Boolean(v.is_short),
           },
         ]);
@@ -1567,9 +1703,10 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
               author_handle: ch?.handle ?? p?.username ?? "user",
               author_name: ch?.name ?? p?.display_name ?? "User",
               author_avatar_url: ch?.avatar_url ?? p?.avatar_url ?? null,
-              is_creator: Boolean(v && c.user_id === v.owner_id),
-              is_mine: Boolean(me && c.user_id === me.id),
-              liked_by_me: liked,
+              author_verified: Boolean(ch?.verified),
+              by_owner: Boolean(v && c.user_id === v.owner_id),
+              mine: Boolean(me && c.user_id === me.id),
+              liked: liked,
             };
           }),
         );
@@ -1616,9 +1753,10 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
             author_handle: ch?.handle ?? meProfile?.username ?? "user",
             author_name: ch?.name ?? meProfile?.display_name ?? "User",
             author_avatar_url: ch?.avatar_url ?? meProfile?.avatar_url ?? null,
-            is_creator: me.id === v.owner_id,
-            is_mine: true,
-            liked_by_me: false,
+            author_verified: Boolean(ch?.verified),
+            by_owner: me.id === v.owner_id,
+            mine: true,
+            liked: false,
           },
         ]);
       }
@@ -1642,9 +1780,10 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
             author_handle: ch?.handle ?? meProfile?.username ?? "user",
             author_name: ch?.name ?? meProfile?.display_name ?? "User",
             author_avatar_url: ch?.avatar_url ?? meProfile?.avatar_url ?? null,
-            is_creator: false,
-            is_mine: true,
-            liked_by_me: false,
+            author_verified: Boolean(ch?.verified),
+            by_owner: false,
+            mine: true,
+            liked: false,
           },
         ]);
       }
@@ -2121,7 +2260,13 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
       if (req.method === "PATCH") {
         if (!me) return sendJson(res, 401, { message: "Unauthorized" });
         const body = await readJsonBody(req);
-        if ("name" in body) db.prepare("UPDATE channels SET name = ? WHERE owner_id = ?").run(body.name, me.id);
+        if ("name" in body) {
+          const nextName = String(body.name ?? "").trim();
+          if (isGekdake(nextName) && !isOwnerUserId(me.id)) {
+            return sendJson(res, 400, { code: "P0001", message: "handle_taken" });
+          }
+          db.prepare("UPDATE channels SET name = ? WHERE owner_id = ?").run(nextName, me.id);
+        }
         if ("description" in body) db.prepare("UPDATE channels SET description = ? WHERE owner_id = ?").run(body.description, me.id);
         if ("links" in body) db.prepare("UPDATE channels SET links = ? WHERE owner_id = ?").run(JSON.stringify(body.links ?? []), me.id);
         if ("banner_url" in body) db.prepare("UPDATE channels SET banner_url = ? WHERE owner_id = ?").run(body.banner_url, me.id);
@@ -2219,7 +2364,9 @@ async function handleSupabaseApi(req, res, url, publicBaseUrl) {
                 visibility: v.visibility,
                 thumbnail_url: v.thumbnail_url,
                 views: v.views,
-                channels: ch ? { id: ch.id, handle: ch.handle, name: ch.name, avatar_url: ch.avatar_url } : null,
+                channels: ch
+                  ? { id: ch.id, handle: ch.handle, name: ch.name, avatar_url: ch.avatar_url, verified: Boolean(ch.verified) }
+                  : null,
               },
             };
           })

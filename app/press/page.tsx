@@ -5,7 +5,7 @@ import { PRESS_SHOTS } from "@/lib/launch/press";
 import { siteConfig } from "@/site.config";
 
 export const metadata = {
-  title: "Press | sloptube",
+  title: "Basın | LahmacunTube",
   description: "The sloptube logo, a short description and screenshots to use in articles and videos.",
   alternates: { canonical: "/press" },
 };

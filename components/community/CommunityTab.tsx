@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
-import { CloseIcon, DeleteIcon, ImageIcon, PollIcon, ThumbUpIcon } from "@/components/icons";
+import { CloseIcon, DeleteIcon, ImageIcon, PollIcon, ThumbUpIcon, VerifiedBadge } from "@/components/icons";
 import type { Channel } from "@/lib/channels/types";
 import {
   POLL_OPTION_MAX,
@@ -54,11 +54,11 @@ function Composer({
 
   async function pickImage(file: File) {
     if (!file.type.startsWith("image/")) {
-      setError("Pick a JPG, PNG or WebP image.");
+      setError("JPG, PNG veya WebP görseli seçin.");
       return;
     }
     if (file.size > 4 * 1024 * 1024) {
-      setError("Images can be up to 4 MB.");
+      setError("Görseller en fazla 4 MB olabilir.");
       return;
     }
     setUploadingImg(true);
@@ -79,7 +79,7 @@ function Composer({
       if (upErr) throw new Error(upErr.message);
       setImageUrl(bucket.getPublicUrl(path).data.publicUrl);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not upload image.");
+      setError(e instanceof Error ? e.message : "Görsel yüklenemedi.");
     } finally {
       setUploadingImg(false);
     }
@@ -102,7 +102,7 @@ function Composer({
       setPollOpen(false);
       setOptions(["", ""]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not publish post.");
+      setError(e instanceof Error ? e.message : "Gönderi paylaşılamadı.");
     } finally {
       setBusy(false);
     }
@@ -113,14 +113,17 @@ function Composer({
       <div className="flex items-start gap-3">
         <Avatar name={channel.name} url={channel.avatarUrl} size={40} />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium text-text">{channel.name}</p>
+          <p className="inline-flex items-center gap-1 text-[13px] font-medium text-text">
+            <span>{channel.name}</span>
+            {channel.verified && <VerifiedBadge className="h-3.5 w-3.5 shrink-0 text-text-2" />}
+          </p>
           <textarea
             value={body}
             maxLength={POST_BODY_MAX}
             rows={3}
             disabled={preview || busy}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Post an update to your fans..."
+            placeholder="Abone ve takipçilerinizle bir gelişme paylaşın..."
             className="mt-2 w-full resize-y border-b border-divider bg-transparent pb-2 text-[14px] leading-5 text-text outline-none focus:border-[var(--focus)] placeholder:text-text-3"
           />
 
@@ -142,13 +145,13 @@ function Composer({
           {pollOpen && (
             <div className="mt-3 space-y-2 rounded-[2px] border border-divider bg-page p-3">
               <div className="flex items-center justify-between">
-                <span className="text-[12px] font-medium uppercase text-text-2">Poll options</span>
+                <span className="text-[12px] font-medium uppercase text-text-2">Anket seçenekleri</span>
                 <button
                   type="button"
                   onClick={() => setPollOpen(false)}
                   className="text-[12px] font-medium uppercase text-text-2 hover:text-text"
                 >
-                  Remove poll
+                  Anketi kaldır
                 </button>
               </div>
               {options.map((opt, idx) => (
@@ -157,7 +160,7 @@ function Composer({
                     type="text"
                     value={opt}
                     maxLength={POLL_OPTION_MAX}
-                    placeholder={`Option ${idx + 1}`}
+                    placeholder={`Seçenek ${idx + 1}`}
                     onChange={(e) => {
                       const next = [...options];
                       next[idx] = e.target.value;
@@ -183,7 +186,7 @@ function Composer({
                   onClick={() => setOptions([...options, ""])}
                   className="btn-text !h-8 !px-2 !text-[13px] !text-[var(--link)]"
                 >
-                  + Add another option
+                  + Başka seçenek ekle
                 </button>
               )}
             </div>
@@ -204,7 +207,7 @@ function Composer({
                 className="inline-flex h-9 items-center gap-1.5 rounded-[2px] px-3 text-[13px] font-medium uppercase text-text-2 hover:bg-hover"
               >
                 <ImageIcon className="h-5 w-5" />
-                {uploadingImg ? "Uploading..." : "Image"}
+                {uploadingImg ? "Yükleniyor..." : "Görsel"}
               </button>
               <button
                 type="button"
@@ -215,7 +218,7 @@ function Composer({
                 }`}
               >
                 <PollIcon className="h-5 w-5" />
-                Poll
+                Anket
               </button>
               <input
                 ref={fileRef}
@@ -231,7 +234,7 @@ function Composer({
             </div>
 
             <button type="button" disabled={!canPost} onClick={() => void submit()} className="btn-blue">
-              {busy ? "Posting" : "Post"}
+              {busy ? "Paylaşılıyor" : "Paylaş"}
             </button>
           </div>
         </div>
@@ -313,18 +316,19 @@ function PostCard({
         </Link>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0 truncate text-[13px] leading-[18px]">
-              <Link href={`/@${post.channelHandle}`} className="font-medium text-text hover:underline">
+            <div className="inline-flex min-w-0 items-center gap-1 truncate text-[13px] leading-[18px]">
+              <Link href={`/@${post.channelHandle}`} className="truncate font-medium text-text hover:underline">
                 {post.channelName}
               </Link>
-              <span className="ml-2 text-text-2">{timeAgo(post.createdAt, now)}</span>
+              {post.channelVerified && <VerifiedBadge className="h-3.5 w-3.5 shrink-0 text-text-2" />}
+              <span className="ml-1 shrink-0 text-text-2">{timeAgo(post.createdAt, now)}</span>
             </div>
             {post.isOwner && !preview && (
               <button
                 type="button"
                 onClick={() => void remove()}
-                aria-label="Delete post"
-                title="Delete post"
+                aria-label="Gönderiyi sil"
+                title="Gönderiyi sil"
                 className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-icon hover:bg-hover"
               >
                 <DeleteIcon className="h-4 w-4" />
@@ -376,8 +380,8 @@ function PostCard({
                 );
               })}
               <p className="text-[12px] text-text-2">
-                {totalVotes === 1 ? "1 vote" : `${totalVotes.toLocaleString("en-US")} votes`}
-                {!signedIn && !preview ? " · Sign in to vote" : ""}
+                {`${totalVotes.toLocaleString("tr-TR")} oy`}
+                {!signedIn && !preview ? " · Oy vermek için giriş yapın" : ""}
               </p>
             </div>
           )}
@@ -442,9 +446,9 @@ export function CommunityTabClient({
       {posts.length === 0 ? (
         <div className="flex flex-col items-center px-6 py-16 text-center">
           <PollIcon className="h-16 w-16 text-text-3" />
-          <p className="mt-4 text-[16px] leading-[22px] text-text">This channel hasn&apos;t posted yet</p>
+          <p className="mt-4 text-[16px] leading-[22px] text-text">Bu kanal henüz gönderi paylaşmadı</p>
           {isOwner && (
-            <p className="mt-1 text-[14px] text-text-2">Share updates, polls and images with your subscribers above.</p>
+            <p className="mt-1 text-[14px] text-text-2">Yukarıdan abonelerinizle duyuru, anket ve görsel paylaşabilirsiniz.</p>
           )}
         </div>
       ) : (

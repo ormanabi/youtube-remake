@@ -33,12 +33,12 @@ export function LoginForm({ next, initialError, yapin = false }: { next: string;
 
   return (
     <>
-      <GoogleButton label="Sign in with Google" next={next} />
+      <GoogleButton label="Google ile giriş yap" next={next} />
       {yapin && <YapinButton next={next} />}
       <OrDivider />
       <form onSubmit={submit} className="space-y-6" noValidate>
         <TextField
-          label="Email"
+          label="E-posta"
           type="email"
           autoComplete="email"
           required
@@ -46,7 +46,7 @@ export function LoginForm({ next, initialError, yapin = false }: { next: string;
           onChange={(e) => setEmail(e.target.value)}
         />
         <TextField
-          label="Password"
+          label="Şifre"
           type="password"
           autoComplete="current-password"
           required
@@ -59,10 +59,10 @@ export function LoginForm({ next, initialError, yapin = false }: { next: string;
             href={next === "/" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}
             className="-ml-2 rounded px-2 py-2 text-[14px] font-medium text-[var(--link)] hover:bg-hover"
           >
-            Create account
+            Hesap oluştur
           </Link>
           <button type="submit" disabled={busy || !email || !password} className="btn-blue !normal-case rounded">
-            {busy ? "Signing in" : "Sign in"}
+            {busy ? "Giriş yapılıyor" : "Giriş yap"}
           </button>
         </div>
       </form>

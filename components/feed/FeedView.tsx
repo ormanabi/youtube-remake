@@ -62,7 +62,7 @@ export async function FeedView({
       if (state.page.cards.length === 0 && shelf.length === 0) {
         return (
           <div data-feed-state="empty">
-            <EmptyState title="Nothing here yet" hint="Public videos show up here once they are processed." cards={4} />
+            <EmptyState title="Burada henüz bir şey yok" hint="Herkese açık videolar yüklendikten sonra burada görünür." cards={4} />
           </div>
         );
       }

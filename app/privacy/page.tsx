@@ -3,7 +3,7 @@ import { ContactEmail, Owner, PublicPage, Section } from "@/components/launch/Pu
 import { siteConfig } from "@/site.config";
 
 export const metadata = {
-  title: "Privacy | sloptube",
+  title: "Gizlilik | LahmacunTube",
   description: "What this copy of sloptube stores about you, why, and how to get it removed.",
   alternates: { canonical: "/privacy" },
 };

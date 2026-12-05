@@ -9,19 +9,19 @@ type Ask = null | "clear" | "pause" | "resume";
 
 const ASKS: Record<Exclude<Ask, null>, { title: string; text: string; confirm: string }> = {
   clear: {
-    title: "Clear watch history?",
-    text: "Your sloptube watch history will be cleared, and the red bars and resume points go with it.",
-    confirm: "Clear watch history",
+    title: "İzleme geçmişi temizlensin mi?",
+    text: "LahmacunTube izleme geçmişiniz temizlenecek ve kaldığınız yer bilgileri sıfırlanacak.",
+    confirm: "İzleme geçmişini temizle",
   },
   pause: {
-    title: "Pause watch history?",
-    text: "Videos you watch while it is paused won't show up here, and won't remember where you stopped.",
-    confirm: "Pause",
+    title: "İzleme geçmişi duraklatılsın mı?",
+    text: "Duraklatılmışken izlediğiniz videolar burada görünmez ve kaldığınız yer hatırlanmaz.",
+    confirm: "Duraklat",
   },
   resume: {
-    title: "Turn on watch history?",
-    text: "Videos you watch will show up here again, with where you stopped.",
-    confirm: "Turn on",
+    title: "İzleme geçmişi açılsın mı?",
+    text: "İzlediğiniz videolar ve kaldığınız yer bilgileri yeniden burada görünecek.",
+    confirm: "Aç",
   },
 };
 
@@ -68,7 +68,7 @@ function Confirm({ ask, busy, onCancel, onConfirm }: { ask: Exclude<Ask, null>; 
         <p className="mt-3 text-[14px] leading-5 text-text-2">{a.text}</p>
         <div className="mt-6 flex justify-end gap-2">
           <button type="button" onClick={onCancel} className="h-9 px-4 text-[14px] font-medium uppercase text-text-2 hover:bg-hover">
-            Cancel
+            İptal
           </button>
           <button
             type="button"
@@ -112,10 +112,10 @@ export function HistorySide({ paused: initialPaused, onCleared }: { paused: bool
       if (!res.ok) throw new Error(body.error ?? "failed");
       if (ask === "clear") {
         onCleared();
-        showToast("Watch history cleared");
+        showToast("İzleme geçmişi temizlendi");
       } else {
         setPaused(body.paused === true);
-        showToast(body.paused ? "Watch history paused" : "Watch history turned on");
+        showToast(body.paused ? "İzleme geçmişi duraklatıldı" : "İzleme geçmişi açıldı");
       }
       setAsk(null);
     } catch (err) {
@@ -128,23 +128,23 @@ export function HistorySide({ paused: initialPaused, onCleared }: { paused: bool
   return (
     <aside className="history-side" data-history-side data-history-paused={paused ? "1" : "0"}>
       <div className="hidden border-b border-divider pb-4 history:block">
-        <h2 className="pb-3 text-[16px] font-normal text-text">History type</h2>
+        <h2 className="pb-3 text-[16px] font-normal text-text">Geçmiş türü</h2>
         <label className="flex items-center gap-4 py-2 text-[14px] text-text">
           <input type="radio" checked readOnly className="h-4 w-4 accent-[var(--link)]" />
-          Watch history
+          İzleme geçmişi
         </label>
       </div>
       <div className="flex flex-wrap gap-x-6 border-b border-divider py-2 history:flex-col history:border-b-0 history:py-4">
-        <SideButton Icon={DeleteIcon} label="Clear all watch history" onClick={() => setAsk("clear")} data-history-clear />
+        <SideButton Icon={DeleteIcon} label="Tüm izleme geçmişini temizle" onClick={() => setAsk("clear")} data-history-clear />
         {paused ? (
-          <SideButton Icon={PlayCircleIcon} label="Turn on watch history" onClick={() => setAsk("resume")} data-history-pause="on" />
+          <SideButton Icon={PlayCircleIcon} label="İzleme geçmişini aç" onClick={() => setAsk("resume")} data-history-pause="on" />
         ) : (
-          <SideButton Icon={PauseCircleIcon} label="Pause watch history" onClick={() => setAsk("pause")} data-history-pause="off" />
+          <SideButton Icon={PauseCircleIcon} label="İzleme geçmişini duraklat" onClick={() => setAsk("pause")} data-history-pause="off" />
         )}
       </div>
       {paused && (
         <p className="px-3 pb-3 text-[13px] leading-[18px] text-text-2 history:px-0" data-history-paused-note>
-          Watch history is paused. Videos you watch now are not added.
+          İzleme geçmişi duraklatıldı. Şu an izlediğiniz videolar geçmişe eklenmez.
         </p>
       )}
       {ask && <Confirm ask={ask} busy={busy} onCancel={() => setAsk(null)} onConfirm={() => void confirm()} />}

@@ -13,7 +13,7 @@ import {
 } from "@/components/studio/StudioNotices";
 import { studioOverview } from "@/lib/studio/server";
 
-export const metadata = { title: "Channel dashboard | sloptube" };
+export const metadata = { title: "Kanal kontrol paneli | LahmacunTube" };
 
 async function DashboardGate() {
   const state = await studioOverview();

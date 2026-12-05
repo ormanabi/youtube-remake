@@ -3,8 +3,8 @@
 import { SelectField, TextField } from "./fields";
 
 const months = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
 ];
 
 export type Birthday = { month: string; day: string; year: string };
@@ -29,17 +29,17 @@ export function BirthdayFields({
 }) {
   return (
     <fieldset>
-      <legend className="sr-only">Birthday</legend>
+      <legend className="sr-only">Doğum tarihi</legend>
       <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-3">
         <SelectField
-          label="Month"
+          label="Ay"
           value={value.month}
           disabled={disabled}
           required
           onChange={(e) => onChange({ ...value, month: e.target.value })}
         >
           <option value="" disabled>
-            Month
+            Ay
           </option>
           {months.map((m, i) => (
             <option key={m} value={String(i + 1)}>
@@ -48,7 +48,7 @@ export function BirthdayFields({
           ))}
         </SelectField>
         <TextField
-          label="Day"
+          label="Gün"
           inputMode="numeric"
           maxLength={2}
           value={value.day}
@@ -57,7 +57,7 @@ export function BirthdayFields({
           onChange={(e) => onChange({ ...value, day: e.target.value.replace(/\D/g, "") })}
         />
         <TextField
-          label="Year"
+          label="Yıl"
           inputMode="numeric"
           maxLength={4}
           value={value.year}

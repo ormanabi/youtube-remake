@@ -14,10 +14,12 @@ export type Channel = {
   subscriberCount: number;
   videoCount: number;
   createdAt: string;
+  /** Blue-check style badge, set by the platform owner. */
+  verified: boolean;
 };
 
 export const CHANNEL_COLUMNS =
-  "id, owner_id, handle, name, description, links, avatar_url, banner_url, handle_changed_at, subscriber_count, video_count, created_at";
+  "id, owner_id, handle, name, description, links, avatar_url, banner_url, handle_changed_at, subscriber_count, video_count, verified, created_at";
 
 type ChannelRow = {
   id: string;
@@ -31,6 +33,7 @@ type ChannelRow = {
   handle_changed_at: string | null;
   subscriber_count: number | null;
   video_count: number | null;
+  verified?: boolean | number | null;
   created_at: string;
 };
 
@@ -55,6 +58,7 @@ export function rowToChannel(row: ChannelRow): Channel {
     subscriberCount: row.subscriber_count ?? 0,
     videoCount: row.video_count ?? 0,
     createdAt: row.created_at,
+    verified: row.verified === true || row.verified === 1,
   };
 }
 
@@ -66,13 +70,14 @@ export function previewChannel(handle: string): Channel {
     handle,
     name: handle.replace(/[._]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) || "Your channel",
     description:
-      "This is a preview of a channel page. Connect the database to see real channels.\n\nChannel owners write their description in the studio.",
-    links: [{ title: "Source on GitHub", url: "https://github.com/myfilehero/sloptube" }],
+      "Bu bir kanal sayfası önizlemesidir. Gerçek kanalları görmek için veritabanını bağlayın.",
+    links: [],
     avatarUrl: null,
     bannerUrl: "/sample-banner.svg",
     handleChangedAt: null,
     subscriberCount: 0,
     videoCount: 0,
     createdAt: "2026-01-01T00:00:00Z",
+    verified: false,
   };
 }

@@ -24,6 +24,7 @@ export type LiveStreamCard = {
     handle: string;
     name: string;
     avatarUrl: string | null;
+    verified?: boolean;
   };
 };
 

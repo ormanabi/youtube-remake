@@ -97,15 +97,15 @@ test("banners are center cropped to the 2560 x 423 shape", () => {
 });
 
 test("subscriber counts read like 2019", () => {
-  assert.equal(formatSubscribers(0), "No subscribers");
-  assert.equal(formatSubscribers(1), "1 subscriber");
-  assert.equal(formatSubscribers(999), "999 subscribers");
-  assert.equal(formatSubscribers(1234), "1.2K subscribers");
+  assert.equal(formatSubscribers(0), "Abone yok");
+  assert.equal(formatSubscribers(1), "1 abone");
+  assert.equal(formatSubscribers(999), "999 abone");
+  assert.equal(formatSubscribers(1234), "1.2K abone");
   assert.equal(compactCount(12345), "12K");
   assert.equal(compactCount(3_456_789), "3.4M");
 });
 
 test("tab titles only use handle characters", () => {
-  assert.equal(channelTitle("Antic"), "@antic | sloptube");
-  assert.equal(channelTitle("%3Cscript%3E", "About"), "About | @script | sloptube");
+  assert.equal(channelTitle("Antic"), "@antic | LahmacunTube");
+  assert.equal(channelTitle("%3Cscript%3E", "About"), "About | @script | LahmacunTube");
 });

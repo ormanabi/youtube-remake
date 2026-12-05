@@ -14,6 +14,7 @@ import {
   PinIcon,
   ThumbDownIcon,
   ThumbUpIcon,
+  VerifiedBadge,
 } from "@/components/icons";
 import { Menu, MenuItem } from "@/components/Menu";
 import { useReport } from "@/components/moderation/ReportMenuItem";
@@ -130,13 +131,13 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
         {comment.pinned && (
           <p className="mb-0.5 flex items-center gap-1 text-[12px] leading-[18px] text-text-2" data-pinned-badge>
             <PinIcon className="h-4 w-4" />
-            Pinned by {ctx.channel.name}
+            {ctx.channel.name} tarafından sabitlendi
           </p>
         )}
 
         {comment.deleted ? (
           <p className="py-1 text-[14px] leading-5 text-text-2" data-comment-deleted={comment.removed ? "removed" : "deleted"}>
-            {comment.removed ? "This comment was removed by moderation." : "This comment was deleted."}
+            {comment.removed ? "Bu yorum moderasyon tarafından kaldırıldı." : "Bu yorum silindi."}
           </p>
         ) : (
           <>
@@ -149,11 +150,12 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
                     data-comment-author
                   >
                     {author.name}
+                    {author.verified && <VerifiedBadge />}
                   </Link>
                 )}
                 <span className="text-text-2" data-comment-time>
-                  {pending ? "Posting..." : timeAgo(comment.createdAt, ctx.now)}
-                  {comment.editedAt && !pending ? " (edited)" : ""}
+                  {pending ? "Gönderiliyor..." : timeAgo(comment.createdAt, ctx.now)}
+                  {comment.editedAt && !pending ? " (düzenlendi)" : ""}
                 </span>
               </p>
               {!pending && !editing && (

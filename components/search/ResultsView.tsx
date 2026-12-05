@@ -62,21 +62,21 @@ export async function ResultsView({ searchParams }: { searchParams: PageProps<"/
     case "empty-query":
       return (
         <div className={frame} data-search-state="empty-query">
-          <Message state="empty-query" title="Search sloptube" hint="Type what you are looking for in the box at the top." />
+          <Message state="empty-query" title="LahmacunTube üzerinde arayın" hint="Aradığınız kelimeyi üstteki arama kutusuna yazın." />
         </div>
       );
     case "rate-limited":
       return (
         <div className={frame} data-search-state="rate-limited">
           <FilterPanel q={q} filters={filters} />
-          <Message state="rate-limited" title="You're searching very fast" hint="Wait a minute, then try again." />
+          <Message state="rate-limited" title="Çok hızlı arama yapıyorsunuz" hint="Bir dakika bekleyip tekrar deneyin." />
         </div>
       );
     case "failed":
       return (
         <div className={frame} data-search-state="failed">
           <FilterPanel q={q} filters={filters} />
-          <Message state="failed" title="Search didn't work this time" hint="Try again in a moment." />
+          <Message state="failed" title="Arama şu an çalışmadı" hint="Birkaç saniye sonra tekrar deneyin." />
         </div>
       );
     case "ready": {
@@ -84,12 +84,12 @@ export async function ResultsView({ searchParams }: { searchParams: PageProps<"/
       const none = state.page.videos.length === 0 && state.channels.length === 0;
       return (
         <div className={frame} data-search-state={none ? "none" : "ready"} data-search-query={q}>
-          <h1 className="sr-only">Search results for {q}</h1>
+          <h1 className="sr-only">{q} için arama sonuçları</h1>
           <div className="px-3 search:px-0">
             <FilterPanel q={q} filters={filters} />
           </div>
           {none ? (
-            <Message state="none" title="No results found" hint="Try different keywords or remove search filters" />
+            <Message state="none" title="Sonuç bulunamadı" hint="Farklı anahtar kelimeler deneyin veya arama filtrelerini kaldırın" />
           ) : (
             <div className="mt-4">
               {state.channels.length > 0 && (

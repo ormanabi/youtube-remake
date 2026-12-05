@@ -17,7 +17,7 @@ const grey = `${base} bg-[var(--sub-bg)] text-text-2`;
 function Placeholder({ title }: { title: string }) {
   return (
     <button type="button" disabled title={title} className={`${red} cursor-not-allowed opacity-60`} data-subscribe="off">
-      Subscribe
+      Abone ol
     </button>
   );
 }
@@ -44,7 +44,7 @@ export function SubscribeButton({ channelId, channelName, count }: { channelId: 
     if (on && signedIn) seed(channelId, count);
   }, [on, signedIn, channelId, count, seed]);
 
-  if (!loaded || !configured || !on) return <Placeholder title="Subscribing isn't on yet." />;
+  if (!loaded || !configured || !on) return <Placeholder title="Abonelik şu an kapalı." />;
 
   if (!signedIn) {
     return (
@@ -57,7 +57,7 @@ export function SubscribeButton({ channelId, channelName, count }: { channelId: 
           router.push(`/login?next=${encodeURIComponent(here)}`);
         }}
       >
-        Subscribe
+        Abone ol
       </button>
     );
   }
@@ -67,7 +67,7 @@ export function SubscribeButton({ channelId, channelName, count }: { channelId: 
   if (!ready) {
     return (
       <button type="button" disabled className={`${red} opacity-60`} data-subscribe="loading" aria-busy>
-        Subscribe
+        Abone ol
       </button>
     );
   }
@@ -81,7 +81,7 @@ export function SubscribeButton({ channelId, channelName, count }: { channelId: 
         aria-pressed={false}
         onClick={() => toggle(channelId)}
       >
-        Subscribe
+        Abone ol
       </button>
     );
   }
@@ -94,17 +94,17 @@ export function SubscribeButton({ channelId, channelName, count }: { channelId: 
         className={grey}
         data-subscribe="yes"
         aria-pressed
-        title={`Unsubscribe from ${channelName}`}
+        title={`${channelName} aboneliğinden çık`}
         onClick={() => toggle(channelId)}
       >
-        Subscribed
+        Abone olundu
       </button>
       <button
         type="button"
         onClick={() => bell(channelId)}
-        aria-label={view.notify ? "Turn off notifications" : "Turn on notifications"}
+        aria-label={view.notify ? "Bildirimleri kapat" : "Bildirimleri aç"}
         aria-pressed={view.notify}
-        title={view.notify ? "All notifications" : "No notifications"}
+        title={view.notify ? "Tüm bildirimler" : "Bildirim yok"}
         data-sub-bell={view.notify ? "on" : "off"}
         className="grid h-10 w-10 place-items-center rounded-full text-icon hover:bg-hover"
       >

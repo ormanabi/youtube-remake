@@ -27,12 +27,12 @@ type Item = { href: string; label: string; Icon: ComponentType<{ className?: str
 // Every link the guide can show. Which ones do show comes from lib/guide.ts
 // (feature 18): each appears when its feature's flag goes on.
 const ITEMS: Record<GuideKey, Item> = {
-  home: { href: "/", label: "Home", Icon: HomeIcon },
+  home: { href: "/", label: "Ana Sayfa", Icon: HomeIcon },
   shorts: { href: "/shorts", label: "Shorts", Icon: SnipsIcon },
-  trending: { href: "/trending", label: "Trending", Icon: TrendingIcon },
-  subscriptions: { href: "/feed/subscriptions", label: "Subscriptions", Icon: SubscriptionsIcon },
-  library: { href: "/library", label: "Library", Icon: LibraryIcon },
-  history: { href: "/feed/history", label: "History", Icon: HistoryIcon },
+  trending: { href: "/trending", label: "Trendler", Icon: TrendingIcon },
+  subscriptions: { href: "/feed/subscriptions", label: "Abonelikler", Icon: SubscriptionsIcon },
+  library: { href: "/library", label: "Kitaplık", Icon: LibraryIcon },
+  history: { href: "/feed/history", label: "Geçmiş", Icon: HistoryIcon },
 };
 
 function useShellFlags() {
@@ -85,7 +85,7 @@ function GuideContent({ onNavigate }: { onNavigate?: () => void }) {
         {mainGuide(flags).map((key) => (
           <GuideLink key={key} item={ITEMS[key]} onClick={onNavigate} />
         ))}
-        {flags.feed && <GuideLink item={{ href: "/live", label: "Live", Icon: LiveIcon }} onClick={onNavigate} />}
+        {flags.feed && <GuideLink item={{ href: "/live", label: "Canlı", Icon: LiveIcon }} onClick={onNavigate} />}
       </Section>
       {you.length > 0 && (
         <Section>
@@ -99,7 +99,7 @@ function GuideContent({ onNavigate }: { onNavigate?: () => void }) {
         <Section>
           <div className="px-8 py-1">
             <p className="text-[14px] leading-5 text-text">
-              Sign in to like videos, comment, and subscribe.
+              Videoları beğenmek, yorum yapmak ve abone olmak için giriş yap.
             </p>
             <Link
               href="/login"
@@ -107,7 +107,7 @@ function GuideContent({ onNavigate }: { onNavigate?: () => void }) {
               className="mt-3 inline-flex h-9 items-center gap-2 rounded-[2px] border border-[var(--link)] px-[11px] text-[14px] font-medium uppercase text-[var(--link)]"
             >
               <AccountCircleIcon className="h-6 w-6" />
-              Sign in
+              Giriş yap
             </Link>
           </div>
         </Section>
@@ -121,7 +121,7 @@ function GuideContent({ onNavigate }: { onNavigate?: () => void }) {
 
       <GuideFooterLinks />
       <p className="px-6 py-4 text-[12px] leading-[18px] text-text-3">
-        &copy; {process.env.BUILT_AT?.slice(0, 4) || "2026"} YouTube
+        &copy; {process.env.BUILT_AT?.slice(0, 4) || "2026"} LahmacunTube
       </p>
     </>
   );

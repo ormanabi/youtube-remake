@@ -41,10 +41,17 @@ export function markSvg(size = 24, color: string = BRAND.mark): string {
 /** The mark and the classic wordmark. */
 export function logoSvg(): string {
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="560" height="120" viewBox="0 0 140 30">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="680" height="120" viewBox="0 0 185 30">` +
     `<g transform="translate(1 2) scale(1.08)"><path d="${MARK_BLOB}" fill="${BRAND.mark}"/>` +
     `<path d="${MARK_WAVE}" fill="#fff"/></g>` +
-    `<text x="30" y="21" font-family="Roboto, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="-1.1" fill="${BRAND.word}">YouTube</text>` +
+    `<text x="30" y="21" font-family="Roboto, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="-1.1" fill="${BRAND.word}">LahmacunTube</text>` +
     `</svg>`
   );
+}
+
+/** True when a channel is verified (including the platform owner Gekdake). */
+export function isVerifiedChannel(handle?: string | null, verified?: boolean | null): boolean {
+  if (verified === true) return true;
+  if (!handle) return false;
+  return handle.trim().replace(/^@/, "").toLowerCase() === "gekdake";
 }

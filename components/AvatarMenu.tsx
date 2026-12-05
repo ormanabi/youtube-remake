@@ -21,7 +21,7 @@ export function AvatarMenu({ user, email }: { user: SessionUser; email: string |
   }
 
   return (
-    <Menu label="Account menu" button={<Avatar name={user.displayName} url={user.avatarUrl} size={32} />}>
+    <Menu label="Hesap menüsü" button={<Avatar name={user.displayName} url={user.avatarUrl} size={32} />}>
       {(close) => (
         <>
           <div className="flex gap-4 px-4 pb-4 pt-2">
@@ -31,7 +31,7 @@ export function AvatarMenu({ user, email }: { user: SessionUser; email: string |
               <p className="truncate text-[14px] leading-5 text-text-2">@{user.username}</p>
               {email && <p className="truncate text-[14px] leading-5 text-text-2">{email}</p>}
               <Link href="/settings" onClick={close} className="mt-2 inline-block text-[14px] text-[var(--link)]">
-                Manage your account
+                Hesabını yönet
               </Link>
             </div>
           </div>
@@ -44,7 +44,7 @@ export function AvatarMenu({ user, email }: { user: SessionUser; email: string |
                 router.push(`/@${user.channelHandle}`);
               }}
             >
-              Your channel
+              Kanalın
             </MenuItem>
           )}
           <MenuItem
@@ -54,7 +54,7 @@ export function AvatarMenu({ user, email }: { user: SessionUser; email: string |
               router.push("/settings");
             }}
           >
-            Settings
+            Ayarlar
           </MenuItem>
           <ThemeMenuItem />
           <MenuItem
@@ -64,7 +64,7 @@ export function AvatarMenu({ user, email }: { user: SessionUser; email: string |
               void signOut();
             }}
           >
-            Sign out
+            Çıkış yap
           </MenuItem>
         </>
       )}

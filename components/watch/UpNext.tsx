@@ -27,7 +27,7 @@ function Card({ video, channel }: { video: UpNextVideo; channel: WatchChannel })
         <p className="mt-1 text-[13px] leading-[18px] text-text-2">
           {video.channelName ?? channel.name}
           <br />
-          {shortCount(video.views)} views{video.date ? ` · ${timeAgo(video.date)}` : ""}
+          {shortCount(video.views)} görüntüleme{video.date ? ` · ${timeAgo(video.date)}` : ""}
         </p>
       </div>
     </article>
@@ -55,12 +55,12 @@ export function UpNext({ videos, channel }: { videos: UpNextVideo[]; channel: Wa
   return (
     <div className="px-3 pb-6 pt-4 tab:px-0 tab:pt-0">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-[16px] font-normal text-text">Up next</h2>
+        <h2 className="text-[16px] font-normal text-text">Sıradaki</h2>
         <span
-          title="Autoplay arrives in a later feature."
+          title="Otomatik oynatma yakında."
           className="flex cursor-not-allowed items-center gap-2 text-[13px] font-medium uppercase text-text-2"
         >
-          Autoplay
+          Otomatik oynat
           <span aria-hidden className="relative h-[14px] w-9 rounded-full bg-[var(--progress-track)]">
             <span className="absolute -top-[3px] left-0 h-5 w-5 rounded-full bg-[#bdbdbd] shadow" />
           </span>

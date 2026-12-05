@@ -1,5 +1,5 @@
 @echo off
 cd /d "%~dp0"
-echo Starting YouTube Online Server + Cloudflare HTTPS Tunnel...
+echo LahmacunTube Canli Sunucu + Cloudflare HTTPS Tuneli baslatiliyor...
 node scripts/online-server.mjs
 pause

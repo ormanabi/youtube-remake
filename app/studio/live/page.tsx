@@ -4,7 +4,7 @@ import { LiveStudio } from "@/components/live/LiveStudio";
 import { getCurrentUser } from "@/lib/auth";
 import { readSupabaseConfig } from "@/lib/supabase/env";
 
-export const metadata = { title: "Go live | YouTube", robots: { index: false } };
+export const metadata = { title: "Canlı yayın aç | LahmacunTube", robots: { index: false } };
 
 async function StudioLiveContent() {
   if (!readSupabaseConfig()) {

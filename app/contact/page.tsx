@@ -3,7 +3,7 @@ import { ContactEmail, PublicPage } from "@/components/launch/PublicPage";
 import { CONTACT_PER_DAY } from "@/lib/launch/rules";
 
 export const metadata = {
-  title: "Contact us | sloptube",
+  title: "İletişim | LahmacunTube",
   description: "Send a message to the people who run this copy of sloptube.",
   alternates: { canonical: "/contact" },
 };

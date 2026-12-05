@@ -47,11 +47,11 @@ export function SignInButton() {
   return (
     <Link
       href="/login"
-      aria-label="Sign in"
+      aria-label="Giriş yap"
       className="ml-1 inline-flex h-9 shrink-0 items-center gap-2 rounded-[2px] border border-[var(--link)] px-[11px] text-[14px] font-medium uppercase text-[var(--link)]"
     >
       <AccountCircleIcon className="h-6 w-6" />
-      <span className="hidden sm:inline">Sign in</span>
+      <span className="hidden sm:inline">Giriş yap</span>
     </Link>
   );
 }

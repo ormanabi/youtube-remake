@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Channel } from "@/lib/channels/types";
 import { formatJoined, formatSubscribers } from "@/lib/channels/validation";
 import { Avatar } from "../Avatar";
+import { VerifiedBadge } from "../icons";
 import { ChannelReport } from "../moderation/ChannelReport";
 import { SubscribeButton } from "../subscriptions/SubscribeButton";
 import { SubscriberCount } from "../subscriptions/SubscriberCount";
@@ -10,12 +11,12 @@ import { SubscriberCount } from "../subscriptions/SubscriberCount";
 export type ChannelTab = "home" | "videos" | "shorts" | "community" | "live" | "about";
 
 const allTabs: { key: ChannelTab; label: string; path: string }[] = [
-  { key: "home", label: "Home", path: "" },
-  { key: "videos", label: "Videos", path: "/videos" },
+  { key: "home", label: "Ana Sayfa", path: "" },
+  { key: "videos", label: "Videolar", path: "/videos" },
   { key: "shorts", label: "Shorts", path: "/shorts" },
-  { key: "community", label: "Community", path: "/community" },
-  { key: "live", label: "Live", path: "/live" },
-  { key: "about", label: "About", path: "/about" },
+  { key: "community", label: "Topluluk", path: "/community" },
+  { key: "live", label: "Canlı", path: "/live" },
+  { key: "about", label: "Hakkında", path: "/about" },
 ];
 
 /**
@@ -79,6 +80,7 @@ export function ChannelHeader({
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[20px] font-normal leading-7 text-text sm:text-[24px] sm:leading-[30px]">
               {channel.name}
+              {channel.verified && <VerifiedBadge className="ml-1.5 inline-block h-[18px] w-[18px] shrink-0 align-[-2px] text-text-2" />}
             </h1>
             <p className="mt-0.5 truncate text-[14px] leading-5 text-text-2">
               <span>@{channel.handle}</span>
@@ -93,15 +95,15 @@ export function ChannelHeader({
           <div className="flex shrink-0 gap-2">
             {isOwner ? (
               preview ? (
-                <span className="btn-blue">Customize channel</span>
+                <span className="btn-blue">Kanalı özelleştir</span>
               ) : (
                 <Link href="/studio/channel" className="btn-blue">
-                  Customize channel
+                  Kanalı özelleştir
                 </Link>
               )
             ) : preview ? (
               <span className="inline-flex h-9 items-center rounded-[2px] bg-red px-4 text-[14px] font-medium uppercase tracking-[0.007px] text-white">
-                Subscribe
+                Abone ol
               </span>
             ) : (
               <>
@@ -145,8 +147,8 @@ export function NoVideos({ isOwner }: { isOwner?: boolean }) {
       <svg viewBox="0 0 24 24" aria-hidden className="h-24 w-24 text-text-3" fill="currentColor">
         <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4zm2 14H4V10h16v8z" />
       </svg>
-      <p className="mt-4 text-[16px] leading-[22px] text-text">This channel has no videos yet</p>
-      {isOwner && <p className="mt-1 text-[14px] text-text-2">Videos you upload show up here.</p>}
+      <p className="mt-4 text-[16px] leading-[22px] text-text">Bu kanalda henüz video yok</p>
+      {isOwner && <p className="mt-1 text-[14px] text-text-2">Yüklediğin videolar burada görünür.</p>}
     </div>
   );
 }
@@ -157,14 +159,14 @@ export function ChannelAbout({ channel }: { channel: Channel }) {
     <div className="mx-auto flex max-w-[1284px] flex-col gap-8 px-4 py-6 sm:px-6 md:flex-row md:gap-12">
       <div className="min-w-0 flex-1">
         <section className="border-b border-divider pb-6">
-          <h2 className="text-[16px] font-normal leading-[22px] text-text">Description</h2>
+          <h2 className="text-[16px] font-normal leading-[22px] text-text">Açıklama</h2>
           <p className="mt-4 whitespace-pre-wrap break-words text-[14px] leading-5 text-text">
-            {channel.description || <span className="text-text-2">This channel has no description yet.</span>}
+            {channel.description || <span className="text-text-2">Bu kanalın henüz açıklaması yok.</span>}
           </p>
         </section>
         {channel.links.length > 0 && (
           <section className="pt-6">
-            <h2 className="text-[16px] font-normal leading-[22px] text-text">Links</h2>
+            <h2 className="text-[16px] font-normal leading-[22px] text-text">Bağlantılar</h2>
             <ul className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
               {channel.links.map((link, i) => (
                 <li key={i}>
@@ -178,10 +180,10 @@ export function ChannelAbout({ channel }: { channel: Channel }) {
         )}
       </div>
       <aside className="md:w-[310px]">
-        <h2 className="border-b border-divider pb-3 text-[16px] font-normal leading-[22px] text-text">Stats</h2>
-        <p className="border-b border-divider py-3 text-[14px] text-text">Joined {joined}</p>
+        <h2 className="border-b border-divider pb-3 text-[16px] font-normal leading-[22px] text-text">İstatistikler</h2>
+        <p className="border-b border-divider py-3 text-[14px] text-text">Katılma: {joined}</p>
         <p className="border-b border-divider py-3 text-[14px] text-text">
-          {channel.videoCount === 1 ? "1 video" : `${channel.videoCount} videos`}
+          {channel.videoCount === 1 ? "1 video" : `${channel.videoCount} video`}
         </p>
       </aside>
     </div>

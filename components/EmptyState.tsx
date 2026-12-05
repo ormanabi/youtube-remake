@@ -5,8 +5,8 @@ import { VideoCardSkeleton, videoGridClass } from "./VideoCard";
  * placeholder cards, so the layout already reads like the finished site.
  */
 export function EmptyState({
-  title = "Nothing here yet. Upload the first video.",
-  hint = "Check back soon.",
+  title = "Burada henüz bir şey yok. İlk videoyu sen yükle.",
+  hint = "Yakında tekrar bak.",
   cards = 8,
 }: {
   title?: string;

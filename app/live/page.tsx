@@ -4,7 +4,7 @@ import { LiveIcon } from "@/components/icons";
 import { LiveCardGrid } from "@/components/live/ChannelLive";
 import { listLiveStreams } from "@/lib/live/server";
 
-export const metadata = { title: "Live | YouTube" };
+export const metadata = { title: "Canlı | LahmacunTube" };
 
 async function LiveDirectory() {
   const { liveNow, recent, notSetUp, now } = await listLiveStreams();
@@ -16,38 +16,38 @@ async function LiveDirectory() {
           <span className="grid h-10 w-10 place-items-center rounded-full bg-red text-white">
             <LiveIcon className="h-6 w-6" />
           </span>
-          <h1 className="text-[24px] font-normal leading-8 text-text">Live</h1>
+          <h1 className="text-[24px] font-normal leading-8 text-text">Canlı</h1>
         </div>
         <Link href="/studio/live" className="btn-blue">
-          Go live
+          Canlı yayına geç
         </Link>
       </div>
 
       {notSetUp ? (
         <div className="px-4 py-12 text-center">
-          <p className="text-[16px] text-text">Live streams aren&apos;t set up yet.</p>
-          <p className="mt-1 text-[14px] text-text-2">Run supabase/ALL_IN_ONE_SETUP.sql in the Supabase SQL editor.</p>
+          <p className="text-[16px] text-text">Canlı yayınlar henüz kurulmadı.</p>
+          <p className="mt-1 text-[14px] text-text-2">Supabase SQL editöründe supabase/ALL_IN_ONE_SETUP.sql dosyasını çalıştırın.</p>
         </div>
       ) : liveNow.length === 0 && recent.length === 0 ? (
         <div className="flex flex-col items-center px-6 py-16 text-center">
           <LiveIcon className="h-16 w-16 text-text-3" />
-          <p className="mt-4 text-[16px] text-text">No one is live right now</p>
-          <p className="mt-1 text-[14px] text-text-2">Be the first to start a live broadcast from your browser or OBS.</p>
+          <p className="mt-4 text-[16px] text-text">Şu anda canlı yayında kimse yok</p>
+          <p className="mt-1 text-[14px] text-text-2">Tarayıcınızdan veya OBS üzerinden ilk canlı yayını siz başlatın.</p>
           <Link href="/studio/live" className="btn-blue mt-5">
-            Start streaming
+            Yayına başla
           </Link>
         </div>
       ) : (
         <div className="space-y-8">
           {liveNow.length > 0 && (
             <section>
-              <h2 className="mb-4 px-4 text-[16px] font-medium text-text sm:px-0">Live now</h2>
+              <h2 className="mb-4 px-4 text-[16px] font-medium text-text sm:px-0">Şu an canlı</h2>
               <LiveCardGrid cards={liveNow} now={now} />
             </section>
           )}
           {recent.length > 0 && (
             <section>
-              <h2 className="mb-4 px-4 text-[16px] font-medium text-text sm:px-0">Recent streams</h2>
+              <h2 className="mb-4 px-4 text-[16px] font-medium text-text sm:px-0">Son yayınlar</h2>
               <LiveCardGrid cards={recent} now={now} />
             </section>
           )}
@@ -59,7 +59,7 @@ async function LiveDirectory() {
 
 export default function LivePage() {
   return (
-    <Suspense fallback={<div className="p-6 text-[14px] text-text-2">Loading live streams...</div>}>
+    <Suspense fallback={<div className="p-6 text-[14px] text-text-2">Canlı yayınlar yükleniyor...</div>}>
       <LiveDirectory />
     </Suspense>
   );

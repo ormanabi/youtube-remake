@@ -3,7 +3,7 @@ import { ContactEmail, Owner, PublicPage, Section } from "@/components/launch/Pu
 import { siteConfig } from "@/site.config";
 
 export const metadata = {
-  title: "Terms of Service | sloptube",
+  title: "Kullanım Şartları | LahmacunTube",
   description: "The rules for using this copy of sloptube.",
   alternates: { canonical: "/terms" },
 };

@@ -27,9 +27,9 @@ import { Menu, MenuItem } from "../Menu";
 import { RemovedNotice } from "../moderation/RemovedNotice";
 
 const VIS: Record<Visibility, { label: string; Icon: typeof EyeIcon }> = {
-  public: { label: "Public", Icon: EyeIcon },
-  unlisted: { label: "Unlisted", Icon: LinkIcon },
-  private: { label: "Private", Icon: LockIcon },
+  public: { label: "Herkese açık", Icon: EyeIcon },
+  unlisted: { label: "Liste dışı", Icon: LinkIcon },
+  private: { label: "Gizli", Icon: LockIcon },
 };
 const n = (v: number) => Math.max(0, Math.floor(v)).toLocaleString("en-US");
 const GRID = "md:grid-cols-[28px_minmax(0,1fr)_110px_110px_80px_90px_80px]";
@@ -60,7 +60,7 @@ function Thumb({ v }: { v: StudioRow }) {
         <img src={v.thumbnail} alt="" data-thumbnail className="aspect-video w-full rounded-[2px] bg-black object-cover" />
       ) : (
         <span className="grid aspect-video w-full place-items-center rounded-[2px] bg-skeleton text-[11px] text-text-3">
-          {v.status === "ready" ? "" : v.status === "failed" ? "Failed" : "Processing"}
+          {v.status === "ready" ? "" : v.status === "failed" ? "Başarısız" : "İşleniyor"}
         </span>
       )}
       {v.durationS ? (
@@ -163,11 +163,11 @@ function Confirm({
         <h2 className="text-[20px] leading-7 text-text">{title}</h2>
         <div className="mt-3 text-[14px] leading-5 text-text-2">{children}</div>
         <label className="mt-4 flex items-center gap-3 text-[14px] text-text">
-          <Checkbox checked={sure} onChange={() => setSure(!sure)} label="I understand" />I understand the videos stay in the trash for 30 days
+          <Checkbox checked={sure} onChange={() => setSure(!sure)} label="Anladım" />Videoların 30 gün boyunca çöp kutusunda kalacağını anladım
         </label>
         <div className="mt-6 flex justify-end gap-2">
           <button type="button" className="btn-text" onClick={onCancel}>
-            Cancel
+            İptal
           </button>
           <button type="button" className="btn-blue" disabled={!sure} onClick={onConfirm} data-confirm>
             {action}
@@ -256,8 +256,8 @@ export function ContentView({
   const tabs = (
     <div className="mb-4 flex gap-6 border-b border-divider text-[14px] font-medium uppercase" role="tablist">
       {[
-        ["Videos", "/studio/content", !trash],
-        ["Trash", "/studio/content/trash", trash],
+        ["Videolar", "/studio/content", !trash],
+        ["Çöp kutusu", "/studio/content/trash", trash],
       ].map(([label, href, on]) => (
         <Link
           key={String(label)}
@@ -277,7 +277,7 @@ export function ContentView({
       {tabs}
       {trash && (
         <p className="mb-4 text-[14px] text-text-2">
-          Videos in the trash are private. Each one is deleted for good 30 days after you deleted it. Restore it before then to get it back as it was.
+          Çöp kutusundaki videolar gizlidir. Silindikten 30 gün sonra kalıcı olarak kaldırılır; bu süre dolmadan geri yükleyebilirsiniz.
         </p>
       )}
 
@@ -293,17 +293,17 @@ export function ContentView({
             <span className="hidden h-6 w-px bg-white/20 sm:block" />
             {trash ? (
               <button type="button" disabled={busy} onClick={() => run({ kind: "restore" })} className="flex h-9 items-center gap-2 px-2 font-medium uppercase hover:bg-white/10" data-bulk="restore">
-                <RestoreIcon className="h-5 w-5" /> Restore
+                <RestoreIcon className="h-5 w-5" /> Geri yükle
               </button>
             ) : (
               <>
                 <Menu
-                  label="Edit visibility"
+                  label="Görünürlüğü düzenle"
                   width={200}
                   buttonClassName="flex h-9 items-center gap-1 px-2 font-medium uppercase hover:bg-white/10"
                   button={
                     <>
-                      Edit visibility <ArrowDropDownIcon className="h-5 w-5" />
+                      Görünürlüğü düzenle <ArrowDropDownIcon className="h-5 w-5" />
                     </>
                   }
                 >
@@ -327,11 +327,11 @@ export function ContentView({
                   }
                 </Menu>
                 <button type="button" disabled={busy} onClick={() => setConfirm(state.selected)} className="flex h-9 items-center gap-2 px-2 font-medium uppercase hover:bg-white/10" data-bulk="trash">
-                  <DeleteIcon className="h-5 w-5" /> Delete
+                  <DeleteIcon className="h-5 w-5" /> Sil
                 </button>
               </>
             )}
-            <button type="button" onClick={() => dispatch({ type: "clear" })} aria-label="Clear the selection" className="ml-auto grid h-9 w-9 place-items-center rounded-full hover:bg-white/10">
+            <button type="button" onClick={() => dispatch({ type: "clear" })} aria-label="Seçimi temizle" className="ml-auto grid h-9 w-9 place-items-center rounded-full hover:bg-white/10">
               <CloseIcon className="h-5 w-5" />
             </button>
           </div>
@@ -342,54 +342,54 @@ export function ContentView({
               type="search"
               value={q.search}
               onChange={(e) => setQ({ ...q, search: e.target.value })}
-              placeholder="Search by title"
-              aria-label="Search by title"
+              placeholder="Başlığa göre ara"
+              aria-label="Başlığa göre ara"
               className="h-8 min-w-[140px] flex-1 bg-transparent text-[14px] text-text outline-none placeholder:text-text-3"
               data-content-search
             />
             <Select
-              label="Visibility"
+              label="Görünürlük"
               value={q.visibility}
               onChange={(visibility) => setQ({ ...q, visibility })}
-              options={[["all", "All"], ["public", "Public"], ["unlisted", "Unlisted"], ["private", "Private"]]}
+              options={[["all", "Tümü"], ["public", "Herkese açık"], ["unlisted", "Liste dışı"], ["private", "Gizli"]]}
             />
             <Select
-              label="Type"
+              label="Tür"
               value={q.kind}
               onChange={(kind) => setQ({ ...q, kind })}
-              options={[["all", "All"], ["videos", "Videos"], ["shorts", "Shorts"]]}
+              options={[["all", "Tümü"], ["videos", "Videolar"], ["shorts", "Shorts"]]}
             />
           </div>
         )}
 
         <div className={`hidden items-center gap-4 border-b border-divider px-4 py-2.5 text-[12px] font-medium text-text-2 md:grid ${GRID}`}>
-          <Checkbox checked={all === "all" && visible.length > 0} mixed={all === "some"} onChange={() => dispatch({ type: "toggle-all", visibleIds })} label="Select all" />
+          <Checkbox checked={all === "all" && visible.length > 0} mixed={all === "some"} onChange={() => dispatch({ type: "toggle-all", visibleIds })} label="Tümünü seç" />
           <SortHeader q={q} k="title" label="Video" onSort={(k) => setQ(toggleSort(q, k))} />
-          <SortHeader q={q} k="visibility" label="Visibility" onSort={(k) => setQ(toggleSort(q, k))} />
-          <SortHeader q={q} k="date" label={trash ? "Deleted" : "Date"} onSort={(k) => setQ(toggleSort(q, k))} />
-          <SortHeader q={q} k="views" label="Views" onSort={(k) => setQ(toggleSort(q, k))} right />
-          <SortHeader q={q} k="comments" label="Comments" onSort={(k) => setQ(toggleSort(q, k))} right />
-          <SortHeader q={q} k="likes" label="Likes" onSort={(k) => setQ(toggleSort(q, k))} right />
+          <SortHeader q={q} k="visibility" label="Görünürlük" onSort={(k) => setQ(toggleSort(q, k))} />
+          <SortHeader q={q} k="date" label={trash ? "Silindi" : "Tarih"} onSort={(k) => setQ(toggleSort(q, k))} />
+          <SortHeader q={q} k="views" label="Görüntüleme" onSort={(k) => setQ(toggleSort(q, k))} right />
+          <SortHeader q={q} k="comments" label="Yorum" onSort={(k) => setQ(toggleSort(q, k))} right />
+          <SortHeader q={q} k="likes" label="Beğeni" onSort={(k) => setQ(toggleSort(q, k))} right />
         </div>
 
         {/* Phones: select all and the sort as one line. */}
         <div className="flex items-center gap-3 border-b border-divider px-4 py-2 text-[13px] text-text-2 md:hidden">
-          <Checkbox checked={all === "all" && visible.length > 0} mixed={all === "some"} onChange={() => dispatch({ type: "toggle-all", visibleIds })} label="Select all" />
-          <span className="flex-1">{visible.length === 1 ? "1 video" : `${visible.length} videos`}</span>
+          <Checkbox checked={all === "all" && visible.length > 0} mixed={all === "some"} onChange={() => dispatch({ type: "toggle-all", visibleIds })} label="Tümünü seç" />
+          <span className="flex-1">{`${visible.length} video`}</span>
           <Select
-            label="Sort"
+            label="Sırala"
             value={`${q.sort}:${q.dir}`}
             onChange={(v) => {
               const [sort, dir] = v.split(":") as [SortKey, "asc" | "desc"];
               setQ({ ...q, sort, dir });
             }}
             options={[
-              ["date:desc", "Newest"],
-              ["date:asc", "Oldest"],
-              ["views:desc", "Most viewed"],
-              ["likes:desc", "Most liked"],
-              ["comments:desc", "Most comments"],
-              ["title:asc", "Title"],
+              ["date:desc", "En yeni"],
+              ["date:asc", "En eski"],
+              ["views:desc", "En çok izlenen"],
+              ["likes:desc", "En çok beğenilen"],
+              ["comments:desc", "En çok yorum alan"],
+              ["title:asc", "Başlık"],
             ]}
           />
         </div>
@@ -398,17 +398,17 @@ export function ContentView({
           <div className="px-6 py-16 text-center" data-content-empty>
             {state.rows.length === 0 ? (
               trash ? (
-                <p className="text-[15px] text-text">The trash is empty</p>
+                <p className="text-[15px] text-text">Çöp kutusu boş</p>
               ) : (
                 <>
-                  <p className="text-[15px] text-text">No content available</p>
+                  <p className="text-[15px] text-text">Henüz içerik yok</p>
                   <Link href="/upload" className="btn-blue mt-4">
-                    Upload videos
+                    Video yükle
                   </Link>
                 </>
               )
             ) : (
-              <p className="text-[15px] text-text">No videos match these filters</p>
+              <p className="text-[15px] text-text">Bu filtrelere uygun video bulunamadı</p>
             )}
           </div>
         ) : (
@@ -451,7 +451,7 @@ export function ContentView({
                         )}
                       </p>
                       <p className={`mt-0.5 line-clamp-1 text-[12px] leading-4 text-text-2 ${trash ? "" : "md:group-hover:hidden"}`}>
-                        {trash && expiry ? trashLabel(expiry) : v.description || "Add description"}
+                        {trash && expiry ? trashLabel(expiry) : v.description || "Açıklama ekle"}
                       </p>
                       {!trash && v.removedAt && <RemovedNotice videoId={v.id} title={v.title} reason={v.removedReason ?? null} appeal={v.appeal ?? null} />}
                       <div className={`mt-1 flex ${trash ? "" : "md:hidden md:group-hover:flex md:group-focus-within:flex"}`} data-row-actions>
@@ -463,22 +463,22 @@ export function ContentView({
                             className="flex h-8 items-center gap-1.5 rounded-[2px] px-2 text-[13px] font-medium uppercase text-[var(--studio-accent)] hover:bg-hover"
                             data-restore
                           >
-                            <RestoreIcon className="h-5 w-5" /> Restore
+                            <RestoreIcon className="h-5 w-5" /> Geri yükle
                           </button>
                         ) : (
                           <>
-                            <IconLink href={`/studio/video/${v.id}/edit`} label="Details">
+                            <IconLink href={`/studio/video/${v.id}/edit`} label="Ayrıntılar">
                               <EditIcon className="h-5 w-5" />
                             </IconLink>
                             {statsOn && (
-                              <IconLink href={`/studio/video/${v.id}/analytics`} label="Analytics">
+                              <IconLink href={`/studio/video/${v.id}/analytics`} label="Analiz">
                                 <AnalyticsIcon className="h-5 w-5" />
                               </IconLink>
                             )}
-                            <IconLink href={watchHref} label="View on YouTube">
+                            <IconLink href={watchHref} label="İzle">
                               <PlayIcon className="h-5 w-5" />
                             </IconLink>
-                            <IconButton onClick={() => setConfirm([v.id])} label="Delete" disabled={busy}>
+                            <IconButton onClick={() => setConfirm([v.id])} label="Sil" disabled={busy}>
                               <DeleteIcon className="h-5 w-5" />
                             </IconButton>
                           </>
@@ -493,9 +493,9 @@ export function ContentView({
                       {vis.label}
                     </span>
                     <span>{formatDate(rowDate(v))}</span>
-                    <span>{n(v.views)} views</span>
-                    <span>{n(v.comments)} comments</span>
-                    <span>{n(v.likes)} likes</span>
+                    <span>{n(v.views)} görüntüleme</span>
+                    <span>{n(v.comments)} yorum</span>
+                    <span>{n(v.likes)} beğeni</span>
                   </p>
                   <span className="hidden items-center gap-1.5 text-[13px] text-text md:flex" data-cell="visibility">
                     <vis.Icon className="h-5 w-5 text-icon" />
@@ -504,7 +504,7 @@ export function ContentView({
                   <span className="hidden text-[13px] text-text md:block">
                     {formatDate(rowDate(v))}
                     <span className="block text-[12px] text-text-2">
-                      {v.deletedAt ? (expiry?.daysLeft ?? 0) + " days left" : v.publishedAt ? "Published" : "Uploaded"}
+                      {v.deletedAt ? (expiry?.daysLeft ?? 0) + " gün kaldı" : v.publishedAt ? "Yayınlandı" : "Yüklendi"}
                     </span>
                   </span>
                   <span className="hidden justify-self-end text-[13px] text-text md:block" data-cell="views">
@@ -521,8 +521,8 @@ export function ContentView({
 
       {confirm && (
         <Confirm
-          title={confirm.length === 1 ? "Delete this video?" : `Delete ${confirm.length} videos?`}
-          action="Move to trash"
+          title={confirm.length === 1 ? "Bu video silinsin mi?" : `${confirm.length} video silinsin mi?`}
+          action="Çöp kutusuna taşı"
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
             const ids = confirm;
@@ -532,12 +532,12 @@ export function ContentView({
         >
           {confirm.length === 1 ? (
             <>
-              <span className="text-text">{state.rows.find((r) => r.id === confirm[0])?.title}</span> goes to the trash and becomes private.
+              <span className="text-text">{state.rows.find((r) => r.id === confirm[0])?.title}</span> çöp kutusuna taşınır ve gizli olur.
             </>
           ) : (
-            "They go to the trash and become private."
+            "Seçilen videolar çöp kutusuna taşınır ve gizli olur."
           )}{" "}
-          You can restore them from the Trash tab for 30 days. After that they are deleted for good, with their comments and views.
+          30 gün boyunca Çöp kutusu sekmesinden geri yükleyebilirsiniz. Bu süre sonunda yorumları ve görüntülemeleriyle birlikte kalıcı olarak silinirler.
         </Confirm>
       )}
 

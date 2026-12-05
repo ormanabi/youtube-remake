@@ -1,15 +1,15 @@
 import { Suspense } from "react";
 import { FeedSkeleton, FeedView } from "@/components/feed/FeedView";
 
-export const metadata = { title: "Trending | sloptube" };
+export const metadata = { title: "Trendler | LahmacunTube" };
 
 export default function Trending() {
   return (
-    <Suspense fallback={<FeedSkeleton title="Trending" />}>
+    <Suspense fallback={<FeedSkeleton title="Trendler" />}>
       <FeedView
         kind="trending"
-        title="Trending"
-        placeholder={{ title: "Nothing is trending yet.", hint: "Trending arrives once there are videos to watch." }}
+        title="Trendler"
+        placeholder={{ title: "Henüz trend olan bir şey yok.", hint: "Videolar yüklendikçe trendler burada görünür." }}
       />
     </Suspense>
   );

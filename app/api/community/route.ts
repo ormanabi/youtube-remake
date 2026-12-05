@@ -27,7 +27,10 @@ export async function POST(request: Request) {
 
   if (action === "create") {
     const text = typeof b.body === "string" ? b.body.trim() : "";
-    const imageUrl = typeof b.imageUrl === "string" && b.imageUrl.startsWith("https://") ? b.imageUrl : null;
+    const imageUrl =
+      typeof b.imageUrl === "string" && (b.imageUrl.startsWith("https://") || b.imageUrl.startsWith("http://"))
+        ? b.imageUrl
+        : null;
     const rawPoll = Array.isArray(b.pollOptions) ? b.pollOptions : [];
     const pollOptions = rawPoll
       .map((item) => (typeof item === "string" ? item.trim() : ""))
@@ -48,11 +51,11 @@ export async function POST(request: Request) {
 
     const { data: channel } = await supabase
       .from("channels")
-      .select("id, handle, name, avatar_url")
+      .select("id, handle, name, avatar_url, verified")
       .eq("owner_id", user.id)
       .maybeSingle();
-    if (!channel) return bad(403, "no_channel", "Create your channel first.");
-    const ch = channel as { id: string; handle: string; name: string; avatar_url: string | null };
+    if (!channel) return bad(403, "no_channel", "Önce kanalınızı oluşturun.");
+    const ch = channel as { id: string; handle: string; name: string; avatar_url: string | null; verified?: boolean };
 
     const { data: inserted, error } = await supabase
       .from("community_posts")
@@ -77,6 +80,7 @@ export async function POST(request: Request) {
           channelHandle: ch.handle,
           channelName: ch.name,
           channelAvatarUrl: ch.avatar_url,
+          channelVerified: Boolean(ch.verified),
           body: text,
           imageUrl,
           pollOptions: pollOptions.map((opt, index) => ({ index, text: opt, votes: 0 })),

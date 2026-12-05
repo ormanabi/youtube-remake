@@ -54,32 +54,32 @@ test("cursor: broken or made up values are null", () => {
 
 test("time ago on the cards", () => {
   const ago = (s) => timeAgo(new Date(NOW - s * 1000).toISOString(), NOW);
-  assert.equal(ago(5), "Just now");
-  assert.equal(ago(60), "1 minute ago");
-  assert.equal(ago(59 * 60), "59 minutes ago");
-  assert.equal(ago(3600), "1 hour ago");
-  assert.equal(ago(3 * 86400), "3 days ago");
-  assert.equal(ago(8 * 86400), "1 week ago");
-  assert.equal(ago(45 * 86400), "1 month ago");
-  assert.equal(ago(800 * 86400), "2 years ago");
-  assert.equal(timeAgo(new Date(NOW + 60_000).toISOString(), NOW), "Just now", "clock skew");
+  assert.equal(ago(5), "Az önce");
+  assert.equal(ago(60), "1 dakika önce");
+  assert.equal(ago(59 * 60), "59 dakika önce");
+  assert.equal(ago(3600), "1 saat önce");
+  assert.equal(ago(3 * 86400), "3 gün önce");
+  assert.equal(ago(8 * 86400), "1 hafta önce");
+  assert.equal(ago(45 * 86400), "1 ay önce");
+  assert.equal(ago(800 * 86400), "2 yıl önce");
+  assert.equal(timeAgo(new Date(NOW + 60_000).toISOString(), NOW), "Az önce", "clock skew");
   assert.equal(timeAgo(null, NOW), "");
   assert.equal(timeAgo("garbage", NOW), "");
 });
 
 test("view counts on the cards: 999, 1.2K, 3.4M", () => {
-  assert.equal(viewsLabel(0), "0 views");
-  assert.equal(viewsLabel(1), "1 view");
-  assert.equal(viewsLabel(999), "999 views");
-  assert.equal(viewsLabel(1000), "1K views");
-  assert.equal(viewsLabel(1234), "1.2K views");
-  assert.equal(viewsLabel(1299), "1.2K views", "rounds down like YouTube");
-  assert.equal(viewsLabel(12_345), "12K views");
-  assert.equal(viewsLabel(999_999), "999K views");
-  assert.equal(viewsLabel(3_456_789), "3.4M views");
-  assert.equal(viewsLabel(2_100_000_000), "2.1B views");
-  assert.equal(viewsLabel(-5), "0 views");
-  assert.equal(viewsLabel(NaN), "0 views");
+  assert.equal(viewsLabel(0), "0 görüntüleme");
+  assert.equal(viewsLabel(1), "1 görüntüleme");
+  assert.equal(viewsLabel(999), "999 görüntüleme");
+  assert.equal(viewsLabel(1000), "1K görüntüleme");
+  assert.equal(viewsLabel(1234), "1.2K görüntüleme");
+  assert.equal(viewsLabel(1299), "1.2K görüntüleme", "rounds down like YouTube");
+  assert.equal(viewsLabel(12_345), "12K görüntüleme");
+  assert.equal(viewsLabel(999_999), "999K görüntüleme");
+  assert.equal(viewsLabel(3_456_789), "3.4M görüntüleme");
+  assert.equal(viewsLabel(2_100_000_000), "2.1B görüntüleme");
+  assert.equal(viewsLabel(-5), "0 görüntüleme");
+  assert.equal(viewsLabel(NaN), "0 görüntüleme");
 });
 
 test("sprite preview: which frames play, and when", () => {
@@ -150,7 +150,7 @@ test("rowToCard maps a feed_videos row", () => {
   assert.equal(card.views, 1234);
   assert.equal(card.spriteVtt, null);
   assert.equal(card.publishedAt, "2026-11-01T00:00:00.123456+00:00");
-  assert.deepEqual(card.channel, { id: "c1000000-0000-4000-8000-000000000001", handle: "sample", name: "Sample", avatarUrl: null });
+  assert.deepEqual(card.channel, { id: "c1000000-0000-4000-8000-000000000001", handle: "sample", name: "Sample", avatarUrl: null, verified: false });
   assert.ok(isFeedKind("newest") && isFeedKind("trending") && isFeedKind("channel"));
   assert.ok(!isFeedKind("popular") && !isFeedKind(undefined));
 });

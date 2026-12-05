@@ -14,7 +14,7 @@ export function CreateMenu({ signedIn }: { signedIn: boolean }) {
 
   return (
     <Menu
-      label="Create"
+      label="Oluştur"
       width={184}
       buttonClassName="hidden h-10 w-10 place-items-center rounded-full text-icon hover:bg-hover sm:grid"
       button={<UploadIcon className="h-6 w-6" />}
@@ -29,7 +29,7 @@ export function CreateMenu({ signedIn }: { signedIn: boolean }) {
             className="flex h-10 items-center gap-4 px-4 text-[14px] text-text hover:bg-hover"
           >
             <UploadIcon className="h-6 w-6 text-icon" />
-            <span>Upload video</span>
+            <span>Video yükle</span>
           </Link>
           <Link
             href={liveHref}
@@ -39,7 +39,7 @@ export function CreateMenu({ signedIn }: { signedIn: boolean }) {
             className="flex h-10 items-center gap-4 px-4 text-[14px] text-text hover:bg-hover"
           >
             <LiveIcon className="h-6 w-6 text-[var(--mark)]" />
-            <span>Go live</span>
+            <span>Canlı yayın aç</span>
           </Link>
         </div>
       )}

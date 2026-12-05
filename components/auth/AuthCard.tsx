@@ -20,9 +20,9 @@ export function AuthCard({
           wide ? "max-w-[748px]" : "max-w-[450px]"
         }`}
       >
-        <div className="flex items-center justify-center gap-1">
+        <div className="flex items-center justify-center gap-1.5">
           <LogoMark className="h-7 w-7" />
-          <span className="text-[24px] font-bold tracking-[-1.1px] text-text">YouTube</span>
+          <span className="text-[24px] font-bold tracking-[-0.9px] text-text">LahmacunTube</span>
         </div>
         <h1 className="mt-4 text-center text-[24px] font-normal leading-8 text-text">{title}</h1>
         {subtitle && <p className="mt-2 text-center text-[16px] leading-6 text-text">{subtitle}</p>}
@@ -36,10 +36,9 @@ export function AuthCard({
 export function DbNotConnected() {
   return (
     <div role="status" className="rounded-sm border border-divider bg-hover px-4 py-3 text-[14px] leading-5 text-text">
-      <p className="font-medium">database not connected</p>
+      <p className="font-medium">Veritabanı bağlı değil</p>
       <p className="mt-1 text-text-2">
-        Accounts need Supabase. Add the publishable key to <code>.env.local</code> (see{" "}
-        <code>.env.example</code>) and restart.
+        Üyelik işlemleri için veritabanı bağlantısı gereklidir.
       </p>
     </div>
   );
@@ -49,7 +48,7 @@ export function DbNotConnected() {
 export function FeatureOff() {
   return (
     <div role="status" className="rounded-sm border border-divider bg-hover px-4 py-3 text-[14px] text-text">
-      Accounts are switched off right now. Check back soon.
+      Hesap oluşturma şu anda kapalı. Lütfen daha sonra tekrar deneyin.
     </div>
   );
 }

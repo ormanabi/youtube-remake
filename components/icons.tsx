@@ -184,6 +184,17 @@ export const LiveIcon = icon(
 /** Community / Poll icon. */
 export const PollIcon = icon("M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z");
 
+/** 2019 YouTube verified channel checkmark badge. */
+export function VerifiedBadge({ className = "ml-1 inline-block h-[14px] w-[14px] shrink-0 align-[-2px] text-text-2" }: IconProps) {
+  return (
+    <span title="Doğrulandı" aria-label="Doğrulandı" className="inline-flex items-center">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
+        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+      </svg>
+    </span>
+  );
+}
+
 /** Google "G" for the sign in button, in Google's brand colors. */
 export function GoogleIcon({ className }: IconProps) {
   return (

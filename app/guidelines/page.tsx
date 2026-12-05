@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PublicPage, Section } from "@/components/launch/PublicPage";
 
 export const metadata = {
-  title: "Community Guidelines | sloptube",
+  title: "Topluluk Kuralları | LahmacunTube",
   description: "What is and isn't allowed on sloptube, and what happens when something breaks the rules.",
   alternates: { canonical: "/guidelines" },
 };

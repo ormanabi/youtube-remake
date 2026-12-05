@@ -7,7 +7,7 @@ import { SettingsForm, type SettingsProfile } from "@/components/settings/Settin
 import { accountsState } from "@/lib/accounts/server";
 import { connectionState } from "@/lib/yapin/server";
 
-export const metadata = { title: "Settings | sloptube" };
+export const metadata = { title: "Ayarlar | LahmacunTube" };
 
 const preview: SettingsProfile = {
   id: "preview",

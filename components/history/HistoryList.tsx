@@ -76,7 +76,7 @@ export function HistoryList({ initial, paused, now }: { initial: HistoryPage; pa
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(body.error ?? "failed");
-      showToast("Removed from Watch history");
+      showToast("İzleme geçmişinden kaldırıldı");
     } catch (err) {
       setCards((old) => (old.some((c) => c.id === id) ? old : [...old.slice(0, index), card, ...old.slice(index)]));
       put({ [id]: card.progress });
@@ -95,10 +95,10 @@ export function HistoryList({ initial, paused, now }: { initial: HistoryPage; pa
   return (
     <div className="history-grid">
       <div className="min-w-0" data-history-list data-history-count={cards.length}>
-        <h1 className="mb-2 px-3 pt-4 text-[16px] font-normal leading-[22px] text-text search:px-0 search:pt-6">Watch history</h1>
+        <h1 className="mb-2 px-3 pt-4 text-[16px] font-normal leading-[22px] text-text search:px-0 search:pt-6">İzleme geçmişi</h1>
         {cards.length === 0 && !loading ? (
           <p className="px-3 py-6 text-[14px] text-text-2 search:px-0" data-history-empty>
-            This list has no videos.
+            Bu listede video yok.
           </p>
         ) : (
           groups.map((g) => (
@@ -124,7 +124,7 @@ export function HistoryList({ initial, paused, now }: { initial: HistoryPage; pa
         {failed && (
           <div className="py-6 text-center">
             <button type="button" onClick={() => void loadMore()} className="text-[14px] font-medium uppercase text-link">
-              Couldn&apos;t load more. Retry
+              Daha fazla yüklenemedi. Tekrar dene
             </button>
           </div>
         )}

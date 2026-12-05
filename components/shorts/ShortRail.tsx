@@ -113,8 +113,8 @@ export function ShortRail({
   return (
     <div className="flex flex-col items-center gap-4" data-short-rail data-reactions={view.reaction ?? "none"}>
       <RailButton
-        label={likesOn ? (view.reaction === "like" ? "Unlike" : "I like this") : "Likes aren't on yet."}
-        text={likesOn ? shortCount(view.likes) : "Like"}
+        label={likesOn ? (view.reaction === "like" ? "Beğenmekten vazgeç" : "Beğendim") : "Beğeniler kapalı."}
+        text={likesOn ? shortCount(view.likes) : "Beğen"}
         on={view.reaction === "like"}
         disabled={!likesOn}
         onClick={() => click("like")}
@@ -123,8 +123,8 @@ export function ShortRail({
         <ThumbUpIcon className="h-6 w-6" />
       </RailButton>
       <RailButton
-        label={likesOn ? "I dislike this" : "Likes aren't on yet."}
-        text="Dislike"
+        label={likesOn ? "Beğenmedim" : "Beğeniler kapalı."}
+        text="Beğenme"
         on={view.reaction === "dislike"}
         disabled={!likesOn}
         onClick={() => click("dislike")}
@@ -133,15 +133,15 @@ export function ShortRail({
         <ThumbDownIcon className="h-6 w-6" />
       </RailButton>
       <RailButton
-        label={off ? "Comments are turned off" : "Comments"}
-        text={off ? "Off" : shortCount(short.comments)}
+        label={off ? "Yorumlar kapalı" : "Yorumlar"}
+        text={off ? "Kapalı" : shortCount(short.comments)}
         on={commentsOpen}
         onClick={onComments}
         data={{ "data-short-comments": String(short.comments) }}
       >
         <CommentIcon className="h-6 w-6" />
       </RailButton>
-      <RailButton label="Share" text="Share" onClick={onShare} data={{ "data-short-share": "" }}>
+      <RailButton label="Paylaş" text="Paylaş" onClick={onShare} data={{ "data-short-share": "" }}>
         <ShareIcon className="h-6 w-6" />
       </RailButton>
       <a

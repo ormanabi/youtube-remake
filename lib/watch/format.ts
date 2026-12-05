@@ -35,7 +35,7 @@ export function startParam(seconds: number): string {
 /** "1,234 views" under the title, the full number like 2019. */
 export function formatViews(views: number): string {
   const n = Math.max(0, Math.floor(Number(views) || 0));
-  return n === 1 ? "1 view" : `${n.toLocaleString("en-US")} views`;
+  return `${n.toLocaleString("tr-TR")} görüntüleme`;
 }
 
 /** 2019 short counts for the Up next cards: 999, 1.2K, 12K, 1.2M. */
@@ -60,7 +60,7 @@ export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return d.toLocaleDateString("tr-TR", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 /** "3 days ago" for the Up next cards. `now` is passed in so tests are stable. */
@@ -70,18 +70,18 @@ export function timeAgo(iso: string | null | undefined, now: number = Date.now()
   if (Number.isNaN(t)) return "";
   const s = Math.max(0, Math.floor((now - t) / 1000));
   const steps: [number, string][] = [
-    [365 * 86400, "year"],
-    [30 * 86400, "month"],
-    [7 * 86400, "week"],
-    [86400, "day"],
-    [3600, "hour"],
-    [60, "minute"],
+    [365 * 86400, "yıl"],
+    [30 * 86400, "ay"],
+    [7 * 86400, "hafta"],
+    [86400, "gün"],
+    [3600, "saat"],
+    [60, "dakika"],
   ];
   for (const [size, unit] of steps) {
     if (s >= size) {
       const n = Math.floor(s / size);
-      return `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+      return `${n} ${unit} önce`;
     }
   }
-  return "Just now";
+  return "Az önce";
 }

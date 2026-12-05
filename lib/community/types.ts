@@ -10,6 +10,7 @@ export type CommunityPost = {
   channelHandle: string;
   channelName: string;
   channelAvatarUrl: string | null;
+  channelVerified?: boolean;
   body: string;
   imageUrl: string | null;
   pollOptions: PollOption[];

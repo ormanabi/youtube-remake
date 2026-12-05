@@ -31,15 +31,15 @@ export async function HistoryView() {
     case "no-db":
       return (
         <div data-history-state={state.kind}>
-          <EmptyState title="No watch history yet." hint="Watch history isn't switched on yet." cards={0} />
+          <EmptyState title="Henüz izleme geçmişi yok." hint="İzleme geçmişi henüz etkin değil." cards={0} />
         </div>
       );
     case "not-set-up":
       return (
         <div data-history-state="not-set-up">
           <EmptyState
-            title="Watch history isn't set up yet."
-            hint="Run supabase/migrations/011_engagement.sql in the Supabase SQL editor."
+            title="İzleme geçmişi henüz kurulmadı."
+            hint="Supabase SQL editöründe kurulum dosyasını çalıştırın."
             cards={0}
           />
         </div>
@@ -48,14 +48,14 @@ export async function HistoryView() {
       return (
         <div data-history-state="signed-out" className="flex flex-col items-center px-6 py-20 text-center">
           <HistoryIcon className="h-[120px] w-[120px] text-text-3" />
-          <h1 className="mt-6 text-[24px] font-normal leading-8 text-text">Keep track of what you watch</h1>
-          <p className="mt-2 max-w-[420px] text-[14px] leading-5 text-text-2">Watch history isn&apos;t viewable when signed out.</p>
+          <h1 className="mt-6 text-[24px] font-normal leading-8 text-text">İzlediklerinizi takip edin</h1>
+          <p className="mt-2 max-w-[420px] text-[14px] leading-5 text-text-2">Oturum kapalıyken izleme geçmişi görüntülenemez.</p>
           <Link
             href="/login?next=%2Ffeed%2Fhistory"
             className="mt-6 inline-flex h-9 items-center gap-2 rounded-[2px] border border-[var(--link)] px-[11px] text-[14px] font-medium uppercase text-[var(--link)]"
           >
             <AccountCircleIcon className="h-6 w-6" />
-            Sign in
+            Giriş yap
           </Link>
         </div>
       );

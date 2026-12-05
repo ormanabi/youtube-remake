@@ -10,12 +10,12 @@ import { AnalyticsIcon, CommentIcon, DashboardIcon, LiveIcon, PaletteIcon, Setti
 type Item = { href: string; label: string; Icon: ComponentType<{ className?: string }>; also?: string[]; flag?: "stats" };
 
 export const STUDIO_NAV: Item[] = [
-  { href: "/studio", label: "Dashboard", Icon: DashboardIcon },
-  { href: "/studio/content", label: "Content", Icon: VideoLibraryIcon, also: ["/studio/video", "/studio/videos"] },
-  { href: "/studio/analytics", label: "Analytics", Icon: AnalyticsIcon, flag: "stats" },
-  { href: "/studio/comments", label: "Comments", Icon: CommentIcon },
-  { href: "/studio/channel", label: "Customization", Icon: PaletteIcon },
-  { href: "/studio/settings", label: "Settings", Icon: SettingsIcon },
+  { href: "/studio", label: "Kontrol paneli", Icon: DashboardIcon },
+  { href: "/studio/content", label: "İçerik", Icon: VideoLibraryIcon, also: ["/studio/video", "/studio/videos"] },
+  { href: "/studio/analytics", label: "Analiz", Icon: AnalyticsIcon, flag: "stats" },
+  { href: "/studio/comments", label: "Yorumlar", Icon: CommentIcon },
+  { href: "/studio/channel", label: "Özelleştirme", Icon: PaletteIcon },
+  { href: "/studio/settings", label: "Ayarlar", Icon: SettingsIcon },
 ];
 
 /** The items to show: Analytics only while the stats flag is on. */
@@ -88,13 +88,13 @@ function NavBody({ channel, active, statsOn }: { channel: NavChannel; active: st
       >
         <div className="flex flex-col items-center px-6 pb-4 pt-6 text-center">
           {channel.handle ? (
-            <Link href={`/@${channel.handle}`} title="View channel on YouTube">
+            <Link href={`/@${channel.handle}`} title="Kanalı LahmacunTube üzerinde görüntüle">
               <Avatar name={channel.name} url={channel.avatarUrl} size={112} />
             </Link>
           ) : (
             <Avatar name={channel.name} url={channel.avatarUrl} size={112} />
           )}
-          <p className="mt-4 text-[15px] font-medium leading-5 text-[var(--studio-nav-text)]">Your channel</p>
+          <p className="mt-4 text-[15px] font-medium leading-5 text-[var(--studio-nav-text)]">Kanalınız</p>
           <p className="mt-0.5 max-w-full truncate text-[13px] text-[var(--studio-nav-text-2)]">{channel.name}</p>
         </div>
         <Items active={active} statsOn={statsOn} />
@@ -103,7 +103,7 @@ function NavBody({ channel, active, statsOn }: { channel: NavChannel; active: st
           className="relative mt-2 flex h-12 items-center gap-6 border-t border-white/10 px-6 text-[15px] text-[var(--studio-nav-text-2)] hover:bg-[var(--studio-nav-hover)] hover:text-[var(--studio-nav-text)]"
         >
           <LiveIcon className="h-6 w-6 shrink-0 text-[var(--mark)]" />
-          <span className="truncate">Go live</span>
+          <span className="truncate">Canlı yayına geç</span>
         </Link>
       </nav>
       {/* Phones: the same items as a strip under the top bar. */}

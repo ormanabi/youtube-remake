@@ -16,7 +16,7 @@ export function FilterPanel({ q, filters }: { q: string; filters: SearchFilters 
         data-search-filter-button
       >
         <TuneIcon className="h-6 w-6" />
-        Filter
+        Filtrele
       </summary>
       <div className="grid grid-cols-2 gap-x-6 gap-y-6 pb-6 pt-2 search:grid-cols-4" data-search-filter-panel>
         {FILTER_GROUPS.map((group) => (
@@ -35,7 +35,7 @@ export function FilterPanel({ q, filters }: { q: string; filters: SearchFilters 
                       data-search-filter={`${group.key}:${o.value}`}
                       data-on={on || undefined}
                       aria-current={on || undefined}
-                      title={removable ? "Remove" : undefined}
+                      title={removable ? "Kaldır" : undefined}
                       className={`flex items-center gap-1 py-2 text-[14px] leading-5 ${on ? "font-medium text-text" : "text-text-2 hover:text-text"}`}
                     >
                       <span className="min-w-0">{o.label}</span>

@@ -109,7 +109,7 @@ export function LiveChat({
           onClick={() => setCollapsed(false)}
           className="flex h-10 w-full items-center justify-center text-[13px] font-medium uppercase text-text hover:bg-hover"
         >
-          Show chat
+          Sohbeti göster
         </button>
       </div>
     );
@@ -117,16 +117,16 @@ export function LiveChat({
 
   return (
     <section
-      aria-label="Live chat"
+      aria-label="Canlı sohbet"
       data-live-chat={live ? "live" : "replay"}
       className="mb-4 flex h-[480px] flex-col overflow-hidden rounded-[2px] border border-divider bg-surface"
     >
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-divider px-4">
         <div className="flex items-center gap-2">
-          <span className="text-[15px] font-normal text-text">{live ? "Top chat" : "Live chat replay"}</span>
+          <span className="text-[15px] font-normal text-text">{live ? "Öne çıkan sohbet" : "Canlı sohbet tekrarı"}</span>
           {live && (
             <span className="inline-flex items-center gap-1 rounded-[2px] bg-red px-1.5 py-0.5 text-[11px] font-medium uppercase text-white">
-              Live
+              Canlı
             </span>
           )}
         </div>
@@ -135,14 +135,14 @@ export function LiveChat({
           onClick={() => setCollapsed(true)}
           className="text-[12px] font-medium uppercase text-text-2 hover:text-text"
         >
-          Hide
+          Gizle
         </button>
       </header>
 
       <div ref={listRef} className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
         {messages.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-text-2">
-            {live ? "Welcome to live chat! Say hello below." : "No chat messages were sent during this stream."}
+            {live ? "Canlı sohbete hoş geldiniz! Aşağıdan merhaba deyin." : "Bu yayında sohbet mesajı gönderilmedi."}
           </p>
         ) : (
           messages.map((m) => (
@@ -159,12 +159,12 @@ export function LiveChat({
 
       <footer className="shrink-0 border-t border-divider px-3 py-2.5">
         {!live ? (
-          <p className="text-center text-[12px] text-text-2">Live chat has ended for this stream.</p>
+          <p className="text-center text-[12px] text-text-2">Bu yayın için canlı sohbet sona erdi.</p>
         ) : !user ? (
           <div className="flex items-center justify-between gap-2 text-[13px] text-text-2">
-            <span>Sign in to chat</span>
+            <span>Sohbete katılmak için giriş yapın</span>
             <Link href={`/login?next=${encodeURIComponent(`/watch?v=${videoId}`)}`} className="btn-blue !h-8 !px-3 !text-[12px]">
-              Sign in
+              Giriş yap
             </Link>
           </div>
         ) : (
@@ -175,12 +175,12 @@ export function LiveChat({
             }}
             className="flex items-center gap-2"
           >
-            <Avatar name={user.displayName || user.username || "You"} url={user.avatarUrl} size={24} />
+            <Avatar name={user.displayName || user.username || "Sen"} url={user.avatarUrl} size={24} />
             <input
               type="text"
               value={text}
               maxLength={LIVE_CHAT_MAX}
-              placeholder="Say something..."
+              placeholder="Bir şeyler yaz..."
               onChange={(e) => setText(e.target.value)}
               className="h-8 min-w-0 flex-1 border-b border-divider bg-transparent text-[13px] text-text outline-none focus:border-[var(--focus)] placeholder:text-text-3"
             />
@@ -189,7 +189,7 @@ export function LiveChat({
               disabled={!text.trim() || sending}
               className="text-[13px] font-medium uppercase text-[var(--link)] disabled:opacity-40"
             >
-              Send
+              Gönder
             </button>
           </form>
         )}

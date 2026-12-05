@@ -137,12 +137,12 @@ export function bannerCrop(width: number, height: number): { sx: number; sy: num
   return { sx: 0, sy: Math.round((height - sh) / 2), sw: width, sh };
 }
 
-/** "No subscribers", "1 subscriber", "999 subscribers", "1.2K subscribers", "3.4M subscribers". */
+/** "Abone yok", "1 abone", "999 abone", "1.2K abone", "3.4M abone". */
 export function formatSubscribers(count: number): string {
   const n = Math.max(0, Math.floor(count || 0));
-  if (n === 0) return "No subscribers";
-  if (n === 1) return "1 subscriber";
-  return `${compactCount(n)} subscribers`;
+  if (n === 0) return "Abone yok";
+  if (n === 1) return "1 abone";
+  return `${compactCount(n)} abone`;
 }
 
 /** 2019 style short counts: 999, 1.2K, 12K, 1.2M, 1.2B. */
@@ -166,23 +166,23 @@ export function compactCount(n: number): string {
 export function formatJoined(createdAt: string): string {
   const d = new Date(createdAt);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return d.toLocaleDateString("tr-TR", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 /** Friendly text for the error codes raised by the channel database functions. */
 export function channelErrorText(code: string): string {
   const known: Record<string, string> = {
-    not_signed_in: "Your session ended. Sign in again.",
-    no_channel: "Your channel is not set up yet. Ask the owner to run migration 004.",
-    handle_invalid: "That handle cannot be used. Use 3 to 30 letters, numbers, underscores or dots.",
-    handle_reserved: "That handle is reserved.",
-    handle_taken: "That handle is taken. Try another.",
-    handle_cooldown: `Handles can change once every ${HANDLE_COOLDOWN_DAYS} days.`,
+    not_signed_in: "Oturumunuz sona erdi. Tekrar giriş yapın.",
+    no_channel: "Kanalınız henüz oluşturulmadı.",
+    handle_invalid: "Bu kullanıcı adı kullanılamaz. 3 ile 30 karakter arasında harf, rakam, alt çizgi veya nokta kullanın.",
+    handle_reserved: "Bu kullanıcı adı ayrılmıştır.",
+    handle_taken: "Bu kullanıcı adı alınmış. Başka bir tane deneyin.",
+    handle_cooldown: `Kullanıcı adı ${HANDLE_COOLDOWN_DAYS} günde bir değiştirilebilir.`,
   };
   for (const key of Object.keys(known)) {
     if (code.includes(key)) return known[key];
   }
-  return code || "Something went wrong. Try again.";
+  return code || "Bir sorun oluştu. Tekrar deneyin.";
 }
 
 /** The browser tab title for a channel page, from the URL segment alone. */
@@ -194,5 +194,5 @@ export function channelTitle(segment: string, tab?: string): string {
     // keep the raw segment
   }
   handle = normalizeHandle(handle).replace(/[^a-z0-9_.]/g, "").slice(0, HANDLE_MAX);
-  return `${tab ? `${tab} | ` : ""}@${handle || "channel"} | sloptube`;
+  return `${tab ? `${tab} | ` : ""}@${handle || "channel"} | LahmacunTube`;
 }

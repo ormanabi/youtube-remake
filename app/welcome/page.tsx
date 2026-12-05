@@ -5,7 +5,7 @@ import { WelcomeForm } from "@/components/auth/WelcomeForm";
 import { safeNext } from "@/lib/accounts/redirect";
 import { accountsState } from "@/lib/accounts/server";
 
-export const metadata = { title: "Finish signing up | sloptube" };
+export const metadata = { title: "Kaydı tamamla | LahmacunTube" };
 
 async function WelcomeGate({ searchParams }: { searchParams: PageProps<"/welcome">["searchParams"] }) {
   const next = safeNext((await searchParams).next);
@@ -19,7 +19,7 @@ async function WelcomeGate({ searchParams }: { searchParams: PageProps<"/welcome
 
 export default function WelcomePage({ searchParams }: PageProps<"/welcome">) {
   return (
-    <AuthCard title="One more step" subtitle="Pick your username and tell us your birthday">
+    <AuthCard title="Son bir adım" subtitle="Kullanıcı adınızı seçin ve doğum tarihinizi girin">
       <Suspense fallback={<FormSkeleton />}>
         <WelcomeGate searchParams={searchParams} />
       </Suspense>

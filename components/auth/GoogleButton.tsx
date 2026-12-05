@@ -23,7 +23,7 @@ export function GoogleButton({ label, next }: { label: string; next: string }) {
       setBusy(false);
       setError(
         /provider is not enabled/i.test(error.message)
-          ? "Google sign in is not switched on yet. Use email for now."
+          ? "Google ile giriş henüz ayarlanmadı. Şimdilik e-posta kullan."
           : error.message,
       );
     }

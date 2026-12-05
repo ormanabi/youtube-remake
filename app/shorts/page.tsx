@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { ShortsSkeleton, ShortsView } from "@/components/shorts/ShortsView";
 
-export const metadata = { title: "Shorts | YouTube" };
+export const metadata = { title: "Shorts | LahmacunTube" };
 
 export default function Shorts() {
   return (

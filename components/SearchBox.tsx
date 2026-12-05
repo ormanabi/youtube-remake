@@ -153,7 +153,7 @@ function SearchForm({
     <ul
       id={listId}
       role="listbox"
-      aria-label={empty ? "Recent searches" : "Suggestions"}
+      aria-label={empty ? "Son aramalar" : "Öneriler"}
       data-search-list={empty ? "recent" : "suggest"}
       // Keep the focus in the box while a row is clicked.
       onMouseDown={(e) => e.preventDefault()}
@@ -214,14 +214,14 @@ function SearchForm({
   return (
     <form role="search" action="/results" onSubmit={onSubmit} className="relative flex h-10 min-w-0 flex-1 items-stretch">
       <label htmlFor={id} className="sr-only">
-        Search
+        Ara
       </label>
       <input
         ref={input}
         id={id}
         name="search_query"
         type="search"
-        placeholder="Search"
+        placeholder="Ara"
         autoFocus={autoFocus}
         autoComplete="off"
         autoCorrect="off"
@@ -253,7 +253,7 @@ function SearchForm({
       />
       <button
         type="submit"
-        aria-label="Search"
+        aria-label="Ara"
         className="grid h-10 w-[65px] shrink-0 place-items-center rounded-r-[2px] border border-l-0 border-[var(--search-btn-border)] bg-[var(--search-btn)] text-icon hover:text-text"
       >
         <SearchIcon className="h-5 w-5" />
@@ -284,9 +284,9 @@ export function SearchBox({ initialQuery = "" }: { initialQuery?: string }) {
         </div>
         <button
           type="button"
-          aria-label="Search with your voice"
+          aria-label="Sesle ara"
           disabled
-          title="Voice search is not part of sloptube yet"
+          title="Sesli arama yakında"
           className="ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-icon"
         >
           <MicIcon className="h-6 w-6" />

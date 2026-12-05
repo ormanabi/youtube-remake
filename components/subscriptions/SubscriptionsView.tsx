@@ -43,22 +43,22 @@ export async function SubscriptionsView() {
     case "no-db":
       return (
         <div data-subs-state={state.kind}>
-          <EmptyState title="No subscriptions yet." hint="Subscriptions aren't switched on yet." />
+          <EmptyState title="Henüz abonelik yok." hint="Abonelikler henüz etkin değil." />
         </div>
       );
     case "signed-out":
       return (
         <Notice
           state="signed-out"
-          title="Don't miss new videos"
-          text="Sign in to see updates from channels you subscribe to."
+          title="Yeni videoları kaçırmayın"
+          text="Abone olduğunuz kanalların güncellemelerini görmek için giriş yapın."
         >
           <Link
             href="/login?next=%2Ffeed%2Fsubscriptions"
             className="mt-6 inline-flex h-9 items-center gap-2 rounded-[2px] border border-[var(--link)] px-[11px] text-[14px] font-medium uppercase text-[var(--link)]"
           >
             <AccountCircleIcon className="h-6 w-6" />
-            Sign in
+            Giriş yap
           </Link>
         </Notice>
       );
@@ -66,8 +66,8 @@ export async function SubscriptionsView() {
       return (
         <div data-subs-state="not-set-up">
           <EmptyState
-            title="Subscriptions aren't set up yet."
-            hint="Run supabase/migrations/009_subscriptions.sql in the Supabase SQL editor."
+            title="Abonelikler henüz kurulmadı."
+            hint="Supabase SQL editöründe kurulum dosyasını çalıştırın."
           />
         </div>
       );
@@ -76,11 +76,11 @@ export async function SubscriptionsView() {
         return (
           <Notice
             state="empty"
-            title="No new videos"
-            text="Subscribe to channels and their new uploads show up here."
+            title="Yeni video yok"
+            text="Kanallara abone olduğunuzda yeni yükledikleri videolar burada görünür."
           >
             <Link href="/" className="btn-blue mt-6">
-              Browse videos
+              Videolara göz at
             </Link>
           </Notice>
         );

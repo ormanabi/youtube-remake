@@ -83,6 +83,7 @@ export type WatchRow = {
   channel_name: string;
   channel_avatar_url: string | null;
   channel_subscriber_count: number | null;
+  channel_verified?: boolean | null;
 };
 
 function toRenditions(value: unknown): WatchRendition[] {
@@ -119,6 +120,7 @@ export function rowToVideo(row: WatchRow, publicBase: string | null): WatchVideo
       name: row.channel_name,
       avatarUrl: row.channel_avatar_url,
       subscriberCount: row.channel_subscriber_count ?? 0,
+      verified: row.channel_verified === true,
     },
   };
 }

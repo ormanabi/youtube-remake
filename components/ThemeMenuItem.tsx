@@ -18,7 +18,7 @@ export function ThemeMenuItem() {
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
       trailing={<ChevronRightIcon className="h-6 w-6 text-icon" />}
     >
-      Dark theme: {theme === "dark" ? "On" : "Off"}
+      Koyu tema: {theme === "dark" ? "Açık" : "Kapalı"}
     </MenuItem>
   );
 }

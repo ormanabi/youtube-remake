@@ -17,8 +17,8 @@ const roboto = Roboto({
 });
 
 export const metadata: Metadata = {
-  title: "YouTube",
-  description: "Share your videos with friends, family, and the world.",
+  title: "LahmacunTube",
+  description: "Türkiye'nin video paylaşım ve canlı yayın platformu.",
 };
 
 export const viewport: Viewport = {
@@ -31,13 +31,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: the inline script may add the "dark" class before React hydrates.
-    <html lang="en" className={`${roboto.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="tr" className={`${roboto.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full pt-14">
         <a href="#content" className="skip-link">
-          Skip to content
+          İçeriğe geç
         </a>
         <TopBar />
         <Suspense fallback={null}>

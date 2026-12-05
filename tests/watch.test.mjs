@@ -33,20 +33,20 @@ test("parseStart reads ?t= in every shape, startParam writes it", () => {
 });
 
 test("views, short counts and dates", () => {
-  assert.equal(formatViews(0), "0 views");
-  assert.equal(formatViews(1), "1 view");
-  assert.equal(formatViews(1234567), "1,234,567 views");
+  assert.equal(formatViews(0), "0 görüntüleme");
+  assert.equal(formatViews(1), "1 görüntüleme");
+  assert.equal(formatViews(1234567), "1.234.567 görüntüleme");
   assert.equal(shortCount(999), "999");
   assert.equal(shortCount(1234), "1.2K");
   assert.equal(shortCount(12345), "12K");
   assert.equal(shortCount(1500000), "1.5M");
-  assert.equal(formatDate("2026-11-04T10:00:00Z"), "Nov 4, 2026");
+  assert.equal(formatDate("2026-11-04T10:00:00Z"), "4 Kas 2026");
   assert.equal(formatDate(null), "");
   const now = Date.parse("2026-11-04T12:00:00Z");
-  assert.equal(timeAgo("2026-11-04T11:59:30Z", now), "Just now");
-  assert.equal(timeAgo("2026-11-04T09:00:00Z", now), "3 hours ago");
-  assert.equal(timeAgo("2026-11-03T12:00:00Z", now), "1 day ago");
-  assert.equal(timeAgo("2025-10-01T12:00:00Z", now), "1 year ago");
+  assert.equal(timeAgo("2026-11-04T11:59:30Z", now), "Az önce");
+  assert.equal(timeAgo("2026-11-04T09:00:00Z", now), "3 saat önce");
+  assert.equal(timeAgo("2026-11-03T12:00:00Z", now), "1 gün önce");
+  assert.equal(timeAgo("2025-10-01T12:00:00Z", now), "1 yıl önce");
 });
 
 test("quality menu: highest first, Auto last, duplicates and sizeless levels dropped", () => {

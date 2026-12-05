@@ -4,6 +4,7 @@ import { viewsLabel } from "@/lib/feed/format";
 import type { FeedCard } from "@/lib/feed/types";
 import { formatTime, timeAgo } from "@/lib/watch/format";
 import { Avatar } from "./Avatar";
+import { VerifiedBadge } from "./icons";
 import { GRID_SIZES, Thumb } from "./Thumb";
 import { ThumbProgress } from "./ThumbProgress";
 
@@ -62,6 +63,7 @@ export function VideoCard({
           <p className="mt-1 text-[13px] leading-[18px] text-text-2 sm:mt-1.5">
             <Link href={channelHref} className="hover:text-text sm:block sm:truncate">
               {video.channel.name}
+              {video.channel.verified && <VerifiedBadge />}
             </Link>
             <span className="sm:hidden"> · </span>
             {viewsLabel(video.views)} · {timeAgo(video.publishedAt, now)}

@@ -52,10 +52,11 @@ test("error codes, texts and statuses", () => {
   assert.equal(launchStatus("bad_email"), 400);
 });
 
-test("site.config.ts ships with placeholders, not a made up company", () => {
-  assert.equal(siteConfig.ownerName, "OWNER_NAME");
-  assert.equal(siteConfig.contactEmail, "CONTACT_EMAIL");
-  assert.ok(isPlaceholder(siteConfig.ownerName));
-  assert.ok(!isPlaceholder("Sam Lee"));
+test("site.config.ts is configured for LahmacunTube and Gekdake", () => {
+  assert.equal(siteConfig.siteName, "LahmacunTube");
+  assert.equal(siteConfig.ownerName, "Gekdake");
+  assert.ok(!isPlaceholder(siteConfig.ownerName));
+  assert.ok(!isPlaceholder(siteConfig.contactEmail));
+  assert.ok(isPlaceholder("OWNER_NAME"));
   assert.ok(!isPlaceholder("hello@example.com"));
 });

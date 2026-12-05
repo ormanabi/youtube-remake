@@ -53,9 +53,9 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 const VISIBILITY_OPTIONS: { value: Visibility; label: string; hint: string }[] = [
-  { value: "private", label: "Private", hint: "Only you can watch your video" },
-  { value: "unlisted", label: "Unlisted", hint: "Anyone with the video link can watch your video" },
-  { value: "public", label: "Public", hint: "Everyone can watch your video" },
+  { value: "private", label: "Gizli", hint: "Videonuzu yalnızca siz izleyebilirsiniz" },
+  { value: "unlisted", label: "Liste dışı", hint: "Video bağlantısına sahip herkes videonuzu izleyebilir" },
+  { value: "public", label: "Herkese açık", hint: "Herkes videonuzu izleyebilir" },
 ];
 
 function DropZone({ disabled }: { disabled: boolean }) {
@@ -97,7 +97,7 @@ function DropZone({ disabled }: { disabled: boolean }) {
         type="button"
         disabled={disabled}
         onClick={() => input.current?.click()}
-        aria-label="Select a video file"
+        aria-label="Video dosyası seç"
         className={`grid h-[136px] w-[136px] place-items-center rounded-full transition-colors ${
           dragging ? "bg-[var(--link)] text-white" : "bg-[var(--hover)] text-text-3"
         }`}
@@ -105,11 +105,11 @@ function DropZone({ disabled }: { disabled: boolean }) {
         <UploadArrow className={`h-[60px] w-[60px] transition-transform ${dragging ? "-translate-y-1" : ""}`} />
       </button>
       <p className="mt-6 text-[15px] leading-6 text-text">
-        {dragging ? "Drop to upload" : "Drag and drop video files to upload"}
+        {dragging ? "Yüklemek için bırakın" : "Yüklemek istediğiniz video dosyalarını sürükleyip bırakın"}
       </p>
-      <p className="mt-1 text-[13px] leading-5 text-text-2">Your videos will be private until you publish them.</p>
+      <p className="mt-1 text-[13px] leading-5 text-text-2">Videolarınız siz yayınlayana kadar gizli kalır.</p>
       <button type="button" disabled={disabled} onClick={() => input.current?.click()} className="btn-blue mt-7">
-        Select files
+        Dosya seç
       </button>
       <input
         ref={input}
@@ -129,7 +129,7 @@ function DropZone({ disabled }: { disabled: boolean }) {
         </p>
       )}
       <p className="mt-auto pt-10 text-[12px] leading-4 text-text-3">
-        MP4, MOV, WebM or MKV, up to 2 GB each. Up to {UPLOADS_PER_DAY} uploads a day.
+        MP4, MOV, WebM veya MKV, en fazla 2 GB. Günde en fazla {UPLOADS_PER_DAY} video yüklenebilir.
       </p>
     </div>
   );
@@ -162,11 +162,11 @@ function ShortChoice() {
           className="mt-[3px] h-[18px] w-[18px] accent-[var(--link)]"
         />
         <span>
-          <span className={`block text-[14px] font-medium leading-5 ${allowed ? "text-text" : "text-text-3"}`}>Upload as a Short</span>
+          <span className={`block text-[14px] font-medium leading-5 ${allowed ? "text-text" : "text-text-3"}`}>Shorts olarak yükle</span>
           <span className="block text-[13px] leading-[18px] text-text-2" data-short-choice-hint>
             {short.state === "checking"
-              ? "Checking the file's size and length..."
-              : short.problem ?? "Vertical and 60 seconds or less, so it can show in Shorts. Untick to keep it a regular video."}
+              ? "Dosya boyutu ve süresi kontrol ediliyor..."
+              : short.problem ?? "Dikey ve 60 saniye veya daha kısa olduğu için Shorts akışında görünebilir. Normal video olarak kalması için işareti kaldırın."}
           </span>
         </span>
       </label>
@@ -184,11 +184,11 @@ function DetailsForm() {
   return (
     <div className="grid gap-6 px-4 py-5 sm:px-6 md:grid-cols-[1fr_284px] md:gap-8">
       <div className="min-w-0">
-        <h2 className="text-[20px] font-normal leading-7 text-text">Details</h2>
+        <h2 className="text-[20px] font-normal leading-7 text-text">Ayrıntılar</h2>
 
         <label className="mt-4 block rounded-[4px] border border-[var(--input-border)] px-3 pb-2 pt-2 focus-within:border-[var(--focus)]">
           <span className="flex justify-between text-[12px] leading-4 text-text-2">
-            <span>Title (required)</span>
+            <span>Başlık (zorunlu)</span>
             <Counter value={details.title.length} max={TITLE_MAX} />
           </span>
           <textarea
@@ -196,15 +196,15 @@ function DetailsForm() {
             maxLength={TITLE_MAX}
             rows={2}
             onChange={(e) => setDetails({ title: e.target.value.replace(/\n/g, " ") })}
-            placeholder="Add a title that describes your video"
+            placeholder="Videonuzu anlatan bir başlık ekleyin"
             className="mt-1 block w-full resize-none bg-transparent text-[15px] leading-[22px] text-text outline-none placeholder:text-text-3"
           />
         </label>
-        {titleMissing && <p className="mt-1 text-[12px] text-[var(--error)]">Your video needs a title.</p>}
+        {titleMissing && <p className="mt-1 text-[12px] text-[var(--error)]">Videonuz için bir başlık gerekli.</p>}
 
         <label className="mt-5 block rounded-[4px] border border-[var(--input-border)] px-3 pb-2 pt-2 focus-within:border-[var(--focus)]">
           <span className="flex justify-between text-[12px] leading-4 text-text-2">
-            <span>Description</span>
+            <span>Açıklama</span>
             <Counter value={details.description.length} max={DESCRIPTION_MAX} />
           </span>
           <textarea
@@ -212,14 +212,14 @@ function DetailsForm() {
             maxLength={DESCRIPTION_MAX}
             rows={5}
             onChange={(e) => setDetails({ description: e.target.value })}
-            placeholder="Tell viewers about your video"
+            placeholder="İzleyicilere videonuzdan bahsedin"
             className="mt-1 block w-full resize-y bg-transparent text-[15px] leading-[22px] text-text outline-none placeholder:text-text-3"
           />
         </label>
 
         <fieldset className="mt-6">
-          <legend className="text-[16px] font-medium leading-[22px] text-text">Visibility</legend>
-          <p className="mt-1 text-[13px] leading-[18px] text-text-2">Choose who can watch your video once it is ready.</p>
+          <legend className="text-[16px] font-medium leading-[22px] text-text">Görünürlük</legend>
+          <p className="mt-1 text-[13px] leading-[18px] text-text-2">Videonuz hazır olduğunda kimlerin izleyebileceğini seçin.</p>
           <div className="mt-3 space-y-1">
             {VISIBILITY_OPTIONS.map((o) => (
               <label key={o.value} className="flex cursor-pointer items-start gap-3 rounded-[2px] px-1 py-2 hover:bg-hover">
@@ -246,15 +246,15 @@ function DetailsForm() {
       <aside className="min-w-0">
         <div className="overflow-hidden rounded-[2px] bg-[var(--hover)]">
           <div className="grid aspect-video place-items-center bg-black text-[13px] text-[#aaaaaa]">
-            {phase === "finishing" ? "Finishing up" : "Uploading video"}
+            {phase === "finishing" ? "Tamamlanıyor" : "Video yükleniyor"}
           </div>
           <div className="px-4 py-3">
-            <p className="text-[12px] leading-4 text-text-2">Filename</p>
+            <p className="text-[12px] leading-4 text-text-2">Dosya adı</p>
             <p className="mt-1 break-all text-[14px] leading-5 text-text">{fileName}</p>
           </div>
         </div>
         <p className="mt-3 text-[12px] leading-4 text-text-3">
-          Your details are saved when the upload finishes. You can keep typing while it runs.
+          Ayrıntılarınız yükleme tamamlandığında kaydedilir. Yüklenirken yazmaya devam edebilirsiniz.
         </p>
       </aside>
     </div>
@@ -266,10 +266,10 @@ function ProgressFooter() {
   const percent = phase === "signing" ? 0 : percentDone(sent, total);
   const line =
     phase === "signing"
-      ? "Starting upload"
+      ? "Yükleme başlatılıyor"
       : phase === "finishing"
-        ? "Upload complete, checking the file"
-        : `Uploading ${percent}%`;
+        ? "Yükleme tamamlandı, dosya kontrol ediliyor"
+        : `Yükleniyor %${percent}`;
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
       <div className="min-w-0 flex-1">
@@ -279,7 +279,7 @@ function ProgressFooter() {
           </span>
           {phase === "uploading" && (
             <span className="text-text-2">
-              {formatBytes(sent)} of {formatBytes(total)}, {formatSpeed(speed)}
+              {formatBytes(sent)} / {formatBytes(total)}, {formatSpeed(speed)}
             </span>
           )}
         </div>
@@ -288,14 +288,14 @@ function ProgressFooter() {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          aria-label="Upload progress"
+          aria-label="Yükleme durumu"
           className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[var(--active)]"
         >
           <div className="h-full bg-[var(--link)] transition-[width] duration-200" style={{ width: `${percent}%` }} />
         </div>
       </div>
       <button type="button" onClick={() => void cancel()} disabled={phase === "finishing"} className="btn-text">
-        Cancel
+        İptal
       </button>
     </div>
   );
@@ -309,16 +309,16 @@ function DoneView() {
     <div data-upload-phase="done" className="flex min-h-[420px] flex-col items-center justify-center px-6 py-12 text-center">
       <CheckCircle className="h-16 w-16 text-[#2ba640]" />
       <p className="mt-5 text-[20px] leading-7 text-text">
-        {readyImmediately ? "Video uploaded and ready to watch!" : "Video uploaded. Processing starts soon."}
+        {readyImmediately ? "Video yüklendi ve izlemeye hazır!" : "Video yüklendi. İşleme birazdan başlıyor."}
       </p>
       <p className="mt-2 max-w-[520px] text-[14px] leading-5 text-text-2">
-        <span className="font-medium text-text">{details.title}</span> is{" "}
-        {details.visibility === "private" ? "private" : details.visibility}.{" "}
-        {readyImmediately ? "Open the link below to watch it now." : "It can be watched once processing is finished."}
+        <span className="font-medium text-text">{details.title}</span>{" "}
+        {details.visibility === "private" ? "gizli" : details.visibility === "unlisted" ? "liste dışı" : "herkese açık"}.{" "}
+        {readyImmediately ? "Hemen izlemek için aşağıdaki bağlantıyı açın." : "İşleme tamamlandığında izlenebilir."}
       </p>
       {watchUrl && (
         <div className="mt-6 w-full max-w-[420px] rounded-[2px] bg-[var(--hover)] px-4 py-3 text-left">
-          <p className="text-[12px] leading-4 text-text-2">Video link</p>
+          <p className="text-[12px] leading-4 text-text-2">Video bağlantısı</p>
           <Link href={watchUrl} className="link mt-1 block break-all text-[14px] leading-5">
             {origin}
             {watchUrl}
@@ -327,15 +327,15 @@ function DoneView() {
       )}
       <div className="mt-8 flex flex-wrap justify-center gap-2">
         <button type="button" onClick={reset} className="btn-text">
-          Upload another
+          Başka video yükle
         </button>
         {watchUrl && readyImmediately ? (
           <Link href={watchUrl} className="btn-blue">
-            Watch video
+            Videoyu izle
           </Link>
         ) : (
           <Link href="/studio/videos" className="btn-blue">
-            Go to your videos
+            Videolarınıza gidin
           </Link>
         )}
       </div>
@@ -347,12 +347,12 @@ function FailedView() {
   const { error, reset } = useUpload();
   return (
     <div data-upload-phase="failed" className="flex min-h-[420px] flex-col items-center justify-center px-6 py-12 text-center">
-      <p className="text-[20px] leading-7 text-text">The upload did not finish</p>
+      <p className="text-[20px] leading-7 text-text">Yükleme tamamlanamadı</p>
       <p role="alert" className="mt-2 max-w-[520px] text-[14px] leading-5 text-[var(--error)]">
         {error}
       </p>
       <button type="button" onClick={reset} className="btn-blue mt-8">
-        Try again
+        Tekrar dene
       </button>
     </div>
   );
@@ -403,7 +403,7 @@ export function Uploader({ configured, preview = false }: { configured: boolean;
         )}
       </div>
       <Card
-        title={busy || phase === "done" ? title || "Upload videos" : "Upload videos"}
+        title={busy || phase === "done" ? title || "Video yükle" : "Video yükle"}
         footer={busy ? <ProgressFooter /> : undefined}
       >
         {phase === "idle" && <DropZone disabled={!configured && !preview} />}

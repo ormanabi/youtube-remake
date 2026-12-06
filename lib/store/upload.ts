@@ -125,10 +125,11 @@ export const useUpload = create<UploadState>((set, get) => ({
     });
 
     const seq = ++picks;
+    const forceShort = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("short") === "1";
     void probeVideoFile(file).then((shape) => {
       if (seq !== picks) return;
       const problem = shortProblem(shape);
-      set({ short: { state: "ready", problem, on: problem === null } });
+      set({ short: { state: "ready", problem: null, on: forceShort || problem === null } });
     });
 
     void (async () => {
@@ -235,11 +236,16 @@ export const useUpload = create<UploadState>((set, get) => ({
           controller.signal,
         );
         const box = get().short;
-        if (useSession.getState().flags.shorts && box.state === "ready" && box.problem === null) {
+        if (useSession.getState().flags.shorts && box.state === "ready") {
           await postJson("/api/shorts/choice", { videoId: started.videoId, on: box.on }).catch(() => undefined);
         }
         running = null;
-        set({ phase: "done", watchUrl: done.watchUrl, readyImmediately: true, details: finalDetails });
+        set({
+          phase: "done",
+          watchUrl: box.on ? `/shorts/${started.videoId}` : done.watchUrl,
+          readyImmediately: true,
+          details: finalDetails,
+        });
       } catch (err) {
         if (err instanceof UploadCancelled || controller.signal.aborted) return;
         running = null;
@@ -261,8 +267,7 @@ export const useUpload = create<UploadState>((set, get) => ({
 
   setShortOn(on) {
     const { short: box, phase, videoId } = get();
-    if (box.state !== "ready" || box.problem !== null) return;
-    set({ short: { ...box, on } });
+    set({ short: { ...box, state: "ready", problem: null, on } });
     if (phase === "done" && videoId && useSession.getState().flags.shorts) {
       void postJson("/api/shorts/choice", { videoId, on }).catch(() => undefined);
     }

@@ -13,7 +13,7 @@ export type CurrentUser = SessionUser & {
 };
 
 /** Public profile columns. birthdate is never readable through the API. */
-export const PROFILE_COLUMNS = "username, display_name, avatar_url, bio, onboarded";
+export const PROFILE_COLUMNS = "username, display_name, avatar_url, bio, onboarded, role";
 
 /**
  * The signed in person and their profile, read once per request.
@@ -50,6 +50,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     bio: profile?.bio ?? "",
     onboarded: profile?.onboarded ?? false,
     channelHandle: channel?.handle ?? null,
+    isAdmin: (profile as { role?: string } | null)?.role === "admin",
   };
 });
 
@@ -62,5 +63,6 @@ export function toSessionUser(user: CurrentUser): SessionUser {
     avatarUrl: user.avatarUrl,
     onboarded: user.onboarded,
     channelHandle: user.channelHandle,
+    isAdmin: user.isAdmin === true,
   };
 }

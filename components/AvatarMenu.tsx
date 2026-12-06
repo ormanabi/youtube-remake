@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useFlag, type SessionUser } from "@/lib/store/session";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "./Avatar";
-import { ChannelIcon, SettingsIcon, SignOutIcon } from "./icons";
+import { ChannelIcon, DashboardIcon, FlagIcon, SettingsIcon, SignOutIcon } from "./icons";
 import { Menu, MenuDivider, MenuItem } from "./Menu";
 import { ThemeMenuItem } from "./ThemeMenuItem";
 
@@ -45,6 +45,26 @@ export function AvatarMenu({ user, email }: { user: SessionUser; email: string |
               }}
             >
               Kanalın
+            </MenuItem>
+          )}
+          <MenuItem
+            icon={<DashboardIcon className="h-6 w-6" />}
+            onClick={() => {
+              close();
+              router.push("/studio");
+            }}
+          >
+            LahmacunTube Stüdyo
+          </MenuItem>
+          {user.isAdmin && (
+            <MenuItem
+              icon={<FlagIcon className="h-6 w-6 text-[var(--mark)]" />}
+              onClick={() => {
+                close();
+                router.push("/admin");
+              }}
+            >
+              Yönetici Paneli
             </MenuItem>
           )}
           <MenuItem

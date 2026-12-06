@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Menu } from "@/components/Menu";
 import { useReport } from "@/components/moderation/ReportMenuItem";
-import { useFlag } from "@/lib/store/session";
+import { useFlag, useSession } from "@/lib/store/session";
+import { useSubscriptions } from "@/lib/store/subscriptions";
 import {
+  DeleteIcon,
   LinkIcon,
   LockIcon,
   MoreHorizIcon,
@@ -111,10 +114,38 @@ export function VideoInfo({
   engagement?: WatchEngagement | null;
   children?: ReactNode;
 }) {
+  const router = useRouter();
   const [sharing, setSharing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const isAdmin = useSession((s) => s.user?.isAdmin === true);
+  const showToast = useSubscriptions((s) => s.showToast);
   const moderation = useFlag("moderation");
   const report = useReport("video", video.id);
   const channelHref = `/@${video.channel.handle}`;
+  const canManageVideo = video.isOwner || isAdmin;
+
+  async function handleDeleteVideo() {
+    setDeleting(true);
+    try {
+      const res = await fetch("/api/admin/manage", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "delete_video", videoId: video.id }),
+      });
+      if (res.ok) {
+        showToast("Video silindi");
+        router.push("/");
+        router.refresh();
+      } else {
+        showToast("Video silinemedi.");
+        setDeleting(false);
+      }
+    } catch {
+      showToast("Video silinemedi.");
+      setDeleting(false);
+    }
+  }
 
   return (
     <div className="px-3 pt-3 tab:px-0 tab:pt-5">
@@ -160,10 +191,22 @@ export function VideoInfo({
               <SubscriberCount channelId={video.channel.id} count={video.channel.subscriberCount} />
             </p>
           </div>
-          {video.isOwner ? (
-            <Link href="/studio/videos" className="btn-blue shrink-0">
-              Videoyu düzenle
-            </Link>
+          {canManageVideo ? (
+            <div className="flex shrink-0 items-center gap-2">
+              {video.isOwner && (
+                <Link href="/studio/videos" className="btn-blue shrink-0">
+                  Videoyu düzenle
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[2px] bg-[var(--red)] px-3 text-[13px] font-medium uppercase text-white transition-opacity hover:opacity-90"
+              >
+                <DeleteIcon className="h-4 w-4" />
+                Sil
+              </button>
+            </div>
           ) : (
             <SubscribeButton channelId={video.channel.id} channelName={video.channel.name} count={video.channel.subscriberCount} />
           )}
@@ -172,6 +215,29 @@ export function VideoInfo({
       </div>
 
       {sharing && <ShareDialog videoId={video.id} title={video.title} onClose={() => setSharing(false)} />}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/55 p-4" role="dialog" aria-modal aria-label="Videoyu sil">
+          <div className="w-full max-w-[400px] rounded-[4px] bg-surface p-6" style={{ boxShadow: "var(--menu-shadow)" }}>
+            <h2 className="text-[16px] font-medium text-text">Videoyu kalıcı olarak sil</h2>
+            <p className="mt-3 text-[14px] leading-5 text-text-2">
+              &ldquo;{video.title}&rdquo; videosunu kalıcı olarak silmek istediğinize emin misiniz?
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" className="btn-text" disabled={deleting} onClick={() => setConfirmDelete(false)}>
+                İptal
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => void handleDeleteVideo()}
+                className="inline-flex h-9 items-center rounded-[2px] bg-[var(--red)] px-4 text-[14px] font-medium uppercase text-white"
+              >
+                {deleting ? "Siliniyor..." : "Videoyu sil"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {report.dialog}
     </div>
   );

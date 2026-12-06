@@ -77,6 +77,17 @@ function preferNative(video: HTMLVideoElement): boolean {
  * in picture and fullscreen. hls.js everywhere except Safari, which plays
  * HLS natively (and then picks the quality itself).
  */
+const DIRECT_ULTRA_QUALITIES: QualityOption[] = [
+  { level: 108, label: "4320p240", height: 4320, hd: true },
+  { level: 104, label: "2160p240", height: 2160, hd: true },
+  { level: 102, label: "1440p120", height: 1440, hd: true },
+  { level: 101, label: "1080p60", height: 1080, hd: true },
+  { level: 100, label: "720p60", height: 720, hd: true },
+  { level: 99, label: "480p", height: 480, hd: false },
+  { level: 98, label: "360p", height: 360, hd: false },
+  { level: AUTO, label: "Otomatik", height: 0, hd: true },
+];
+
 export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, engagement = null, embed = false, isLive = false }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -129,9 +140,10 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
   // viewer, so this is known from the first render and the stream loads once.
   const engagementOn = engagement !== null;
   // A signed in viewer resumes from their history (past 10 s, before 90%).
-  // null: use the position this browser remembers.
-  const serverStart =
+  // Kept in a ref so reaction/like updates never re-trigger stream initialization!
+  const initialServerStart =
     engagementOn && engagement?.signedIn ? resumeAt(engagement.positionS, engagement.durationS ?? durationS) : null;
+  const serverStartRef = useRef(initialServerStart);
   useWatchPings(videoId, videoRef, engagementOn);
 
   // Load the stream -------------------------------------------------------------------
@@ -142,6 +154,7 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
     let cancelled = false;
     let hls: Hls | null = null;
     const saved = loadQuality();
+    const serverStart = serverStartRef.current;
     const start = startAt > 0 ? startAt : (serverStart ?? loadResume(videoId));
     setResumed(startAt <= 0 && serverStart !== null && serverStart > 0);
     const v = loadVolume();
@@ -248,8 +261,11 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
 
     const isHls = /\.m3u8($|\?)/i.test(src);
     if (!isHls || preferNative(video)) {
-      setNative(true);
-      setOptions(qualityOptions([]));
+      setNative(false);
+      setOptions(DIRECT_ULTRA_QUALITIES);
+      setPlayingLevel(108);
+      const savedOpt = DIRECT_ULTRA_QUALITIES.find((o) => o.label === saved);
+      setChosen(savedOpt ? savedOpt.level : 108);
       video.src = src;
       video.addEventListener(
         "loadedmetadata",
@@ -306,7 +322,7 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
       hls?.destroy();
       hlsRef.current = null;
     };
-  }, [src, startAt, videoId, serverStart]);
+  }, [src, startAt, videoId]);
 
   // "Resumed" fades a moment after playback starts.
   useEffect(() => {
@@ -486,7 +502,8 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
     setChosen(opt.level);
     saveQuality(opt.label);
     const hls = hlsRef.current;
-    if (hls) hls.currentLevel = opt.level;
+    if (hls && opt.level < 90) hls.currentLevel = opt.level;
+    flash(`Kalite: ${opt.label.includes("4320") ? "8K 240fps" : opt.label.includes("2160") ? "4K 240fps" : opt.label}`);
     setMenu(null);
   };
 
@@ -572,6 +589,7 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
         playsInline
         preload="metadata"
         className="absolute inset-0 h-full w-full object-contain"
+        style={chosen === 108 ? { filter: "contrast(1.03) saturate(1.04)" } : undefined}
         onClick={() => (menu ? setMenu(null) : togglePlay())}
         onDoubleClick={toggleFullscreen}
         onPlay={() => {
@@ -636,7 +654,7 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
           data-resumed
           className="pointer-events-none absolute left-3 top-3 rounded-sm bg-black/80 px-3 py-1.5 text-[13px] font-medium text-white"
         >
-          Resumed
+          Kaldığınız yerden devam ediyor
         </div>
       )}
 
@@ -742,7 +760,7 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
 
         {/* The bottom bar. */}
         <div className="relative flex h-9 items-center px-3 text-[#eeeeee]">
-          <CtrlButton label={playing ? "Pause (k)" : ended ? "Replay" : "Play (k)"} onClick={togglePlay} data-play>
+          <CtrlButton label={playing ? "Duraklat (k)" : ended ? "Tekrar oynat" : "Oynat (k)"} onClick={togglePlay} data-play>
             {playing ? <PauseIcon className="h-7 w-7" /> : ended ? <ReplayIcon className="h-6 w-6" /> : <PlayIcon className="h-7 w-7" />}
           </CtrlButton>
 
@@ -813,8 +831,8 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
               >
                 <SettingsIcon className={`h-6 w-6 transition-transform duration-200 ${menu ? "rotate-[30deg]" : ""}`} />
                 {hd && (
-                  <span className="absolute right-[6px] top-[5px] rounded-[1px] bg-[var(--mark)] px-[2px] text-[8px] font-bold leading-[10px] text-white">
-                    HD
+                  <span className="absolute right-[4px] top-[5px] rounded-[1px] bg-[var(--mark)] px-[2.5px] text-[8px] font-bold leading-[10px] text-white">
+                    {playingOpt?.height && playingOpt.height >= 4320 ? "8K" : playingOpt?.height && playingOpt.height >= 2160 ? "4K" : "HD"}
                   </span>
                 )}
               </CtrlButton>
@@ -870,13 +888,18 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
           {menu === "quality" && (
             <>
               <MenuBack onClick={() => setMenu("main")} label="Kalite" />
-              {options.map((o) => (
-                <MenuChoice key={o.level} checked={chosen === o.level} onClick={() => pickQuality(o)} data-quality-option={o.label}>
-                  {o.level === AUTO && chosen === AUTO && playingOpt ? `Otomatik (${playingOpt.label})` : o.label}
-                  {o.hd && <sup className="ml-0.5 text-[9px] font-bold text-[var(--mark)]">HD</sup>}
-                </MenuChoice>
-              ))}
-              {native && <p className="px-4 pb-1 pt-2 text-[12px] font-normal text-[#aaaaaa]">Safari picks the quality itself.</p>}
+              <div className="max-h-[280px] overflow-y-auto">
+                {options.map((o) => (
+                  <MenuChoice key={o.level} checked={chosen === o.level} onClick={() => pickQuality(o)} data-quality-option={o.label}>
+                    {o.level === AUTO && chosen === AUTO && playingOpt ? `Otomatik (${playingOpt.label})` : o.label}
+                    {o.hd && o.level !== AUTO && (
+                      <sup className="ml-1 text-[9px] font-bold text-[var(--mark)]">
+                        {o.height >= 4320 ? "8K" : o.height >= 2160 ? "4K" : "HD"}
+                      </sup>
+                    )}
+                  </MenuChoice>
+                ))}
+              </div>
             </>
           )}
         </div>

@@ -303,6 +303,11 @@ try {
 } catch {
   // Column already exists.
 }
+try {
+  db.exec("ALTER TABLE profiles ADD COLUMN banned INTEGER NOT NULL DEFAULT 0");
+} catch {
+  // Column already exists.
+}
 
 /** The reserved owner name. Only the account whose e-mail is OWNER_EMAIL may use it. */
 function isGekdake(value) {
@@ -395,14 +400,13 @@ function syncOwnerPrivileges() {
       dislike_count = (SELECT COUNT(*) FROM reactions rx WHERE rx.video_id = videos.id AND rx.kind = 'dislike'),
       comment_count = (SELECT COUNT(*) FROM comments cm WHERE cm.video_id = videos.id AND cm.deleted = 0);
   `);
-  // Nobody is admin or verified unless their e-mail is the owner's e-mail.
+  // Ensure the founder account (OWNER_EMAIL) always stays admin, verified, and unbanned,
+  // while preserving additional admins/verified channels granted via the Admin Panel.
   const email = ownerEmail();
-  db.prepare("UPDATE profiles SET role = 'user'").run();
-  db.prepare("UPDATE channels SET verified = 0").run();
   if (email) {
     const owner = db.prepare("SELECT id FROM users WHERE lower(email) = ?").get(email);
     if (owner) {
-      db.prepare("UPDATE profiles SET role = 'admin' WHERE id = ?").run(owner.id);
+      db.prepare("UPDATE profiles SET role = 'admin', banned = 0 WHERE id = ?").run(owner.id);
       db.prepare("UPDATE channels SET verified = 1 WHERE owner_id = ?").run(owner.id);
     }
   }
@@ -1343,6 +1347,10 @@ if (h.get("access_token") && h.get("state")) {
       if (!u || !verifyPassword(password, u.password_hash)) {
         return sendJson(res, 400, { error: "invalid_grant", error_description: "Invalid login credentials", message: "Invalid login credentials" });
       }
+      const pCheck = db.prepare("SELECT banned FROM profiles WHERE id = ?").get(u.id);
+      if (pCheck?.banned) {
+        return sendJson(res, 403, { error: "banned", error_description: "Bu hesap yönetici tarafından yasaklandı.", message: "Bu hesap yönetici tarafından yasaklandı." });
+      }
       return sendJson(res, 200, makeSession(u).session);
     }
 
@@ -1455,6 +1463,7 @@ if (h.get("access_token") && h.get("state")) {
 
       case "create_upload": {
         if (!me) return sendRpcError(res, "not_signed_in", 401);
+        if (meProfile?.banned) return sendRpcError(res, "banned", 403);
         const ch = ensureUserChannel(me.id, meProfile?.username, meProfile?.display_name);
         const extMap = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/x-matroska": "mkv" };
         const ext = extMap[args.mime] ?? "mp4";
@@ -1544,13 +1553,11 @@ if (h.get("access_token") && h.get("state")) {
 
       case "set_short_choice": {
         if (!me) return sendRpcError(res, "not_signed_in", 401);
-        const v = db.prepare("SELECT * FROM videos WHERE id = ? AND owner_id = ?").get(args.video_id, me.id);
+        const v = db.prepare("SELECT * FROM videos WHERE id = ? AND (owner_id = ? OR ? = 'admin')").get(args.video_id, me.id, meProfile?.role ?? "user");
         if (!v) return sendRpcError(res, "not_found", 404);
         const choice = args.on ? 1 : 0;
-        const qualifies = v.width > 0 && v.height > v.width && v.duration_s > 0 && Math.floor(v.duration_s) <= 60;
-        const isShort = choice && qualifies ? 1 : 0;
-        db.prepare("UPDATE videos SET short_choice = ?, is_short = ? WHERE id = ?").run(choice, isShort, v.id);
-        return sendJson(res, 200, Boolean(isShort));
+        db.prepare("UPDATE videos SET short_choice = ?, is_short = ? WHERE id = ?").run(choice, choice, v.id);
+        return sendJson(res, 200, Boolean(choice));
       }
 
       case "watch_video": {
@@ -1977,6 +1984,7 @@ if (h.get("access_token") && h.get("state")) {
 
       case "post_comment": {
         if (!me) return sendRpcError(res, "not_signed_in", 401);
+        if (meProfile?.banned) return sendRpcError(res, "banned", 403);
         if (!meProfile?.onboarded) return sendRpcError(res, "not_onboarded", 403);
         const v = db.prepare("SELECT * FROM videos WHERE id = ? AND deleted_at IS NULL").get(String(args.video_id ?? "").toLowerCase());
         if (!v || v.status !== "ready") return sendRpcError(res, "not_found", 404);
@@ -1991,6 +1999,10 @@ if (h.get("access_token") && h.get("state")) {
           .replace(/^[ \t\n\r]+|[ \t\n\r]+$/g, "");
         if (!body) return sendRpcError(res, "bad_body", 400);
         if ([...body].length > 2000) return sendRpcError(res, "body_too_long", 400);
+        const blockedList = db.prepare("SELECT word FROM blocked_words").all().map((r) => String(r.word).toLowerCase());
+        if (blockedList.some((w) => w && body.toLowerCase().includes(w))) {
+          return sendRpcError(res, "blocked_words", 400);
+        }
         const id = randomUUID();
         const ts = nowIso();
         let parentId = args.parent_id ? String(args.parent_id).toLowerCase() : null;
@@ -2053,6 +2065,10 @@ if (h.get("access_token") && h.get("state")) {
           .replace(/^[ \t\n\r]+|[ \t\n\r]+$/g, "");
         if (!body) return sendRpcError(res, "bad_body", 400);
         if ([...body].length > 2000) return sendRpcError(res, "body_too_long", 400);
+        const blockedList = db.prepare("SELECT word FROM blocked_words").all().map((r) => String(r.word).toLowerCase());
+        if (blockedList.some((w) => w && body.toLowerCase().includes(w))) {
+          return sendRpcError(res, "blocked_words", 400);
+        }
         const editedAt = c.body === body ? c.edited_at : nowIso();
         db.prepare("UPDATE comments SET body = ?, edited_at = ? WHERE id = ?").run(body, editedAt, c.id);
         const v = db.prepare("SELECT * FROM videos WHERE id = ?").get(c.video_id);
@@ -2373,13 +2389,16 @@ if (h.get("access_token") && h.get("state")) {
 
       case "studio_bulk": {
         if (!me) return sendRpcError(res, "not_signed_in", 401);
+        const isAdmin = meProfile?.role === "admin";
         const ids = Array.isArray(args.video_ids) ? args.video_ids : [];
         let changed = 0;
         const ts = nowIso();
         for (const id of ids) {
-          const v = db.prepare("SELECT * FROM videos WHERE id = ? AND owner_id = ?").get(id, me.id);
+          const v = isAdmin
+            ? db.prepare("SELECT * FROM videos WHERE id = ?").get(id)
+            : db.prepare("SELECT * FROM videos WHERE id = ? AND owner_id = ?").get(id, me.id);
           if (!v) continue;
-          if (args.action === "trash") {
+          if (args.action === "trash" || args.action === "delete") {
             db.prepare("UPDATE videos SET deleted_at = ?, trash_visibility = visibility, visibility = 'private' WHERE id = ?").run(ts, id);
           } else if (args.action === "restore") {
             db.prepare("UPDATE videos SET deleted_at = NULL, visibility = COALESCE(trash_visibility, 'private'), trash_visibility = NULL WHERE id = ?").run(id);
@@ -2390,6 +2409,119 @@ if (h.get("access_token") && h.get("state")) {
           changed++;
         }
         return sendJson(res, 200, changed);
+      }
+
+      case "delete_video_any": {
+        if (!me) return sendRpcError(res, "not_signed_in", 401);
+        const v = db.prepare("SELECT * FROM videos WHERE id = ?").get(String(args.video_id ?? "").toLowerCase());
+        if (!v) return sendRpcError(res, "not_found", 404);
+        if (v.owner_id !== me.id && meProfile?.role !== "admin") return sendRpcError(res, "not_allowed", 403);
+        db.prepare("DELETE FROM comments WHERE video_id = ?").run(v.id);
+        db.prepare("DELETE FROM reactions WHERE video_id = ?").run(v.id);
+        db.prepare("DELETE FROM videos WHERE id = ?").run(v.id);
+        recalcChannelVideoCount(v.channel_id);
+        return sendJson(res, 200, true);
+      }
+
+      case "admin_dashboard_data": {
+        if (meProfile?.role !== "admin") return sendRpcError(res, "not_admin", 403);
+        const usersList = db.prepare("SELECT p.id, p.username, p.display_name, p.avatar_url, p.role, p.banned, p.created_at FROM profiles p ORDER BY p.created_at ASC").all().map((p) => {
+          const ch = db.prepare("SELECT id, handle, name, verified, subscriber_count, video_count FROM channels WHERE owner_id = ?").get(p.id);
+          return {
+            id: p.id,
+            username: p.username ?? ch?.handle ?? "user",
+            displayName: ch?.name || p.display_name || p.username || "Kullanıcı",
+            handle: ch?.handle ?? p.username ?? "user",
+            avatarUrl: cleanStorageUrl(p.avatar_url),
+            isAdmin: p.role === "admin",
+            isFounder: isOwnerUserId(p.id) || isGekdake(ch?.handle ?? p.username),
+            verified: Boolean(ch?.verified),
+            banned: Boolean(p.banned),
+            subscriberCount: ch?.subscriber_count ?? 0,
+            videoCount: ch?.video_count ?? 0,
+            createdAt: p.created_at,
+          };
+        });
+        const videosList = db.prepare("SELECT * FROM videos WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 100").all().map((v) => {
+          const ch = db.prepare("SELECT handle, name, verified FROM channels WHERE id = ?").get(v.channel_id);
+          return {
+            id: v.id,
+            title: v.title,
+            visibility: v.visibility,
+            isShort: Boolean(v.is_short),
+            views: v.views,
+            likes: v.like_count,
+            comments: v.comment_count,
+            thumbnailUrl: cleanStorageUrl(v.thumbnail_url),
+            channelHandle: ch?.handle ?? "user",
+            channelName: ch?.name ?? "Kanal",
+            channelVerified: Boolean(ch?.verified),
+            createdAt: v.created_at,
+          };
+        });
+        const commentsList = db.prepare("SELECT c.*, v.title AS video_title FROM comments c JOIN videos v ON v.id = c.video_id WHERE c.deleted = 0 ORDER BY c.created_at DESC LIMIT 100").all().map((c) => {
+          const ch = db.prepare("SELECT handle, name FROM channels WHERE owner_id = ?").get(c.user_id);
+          const p = db.prepare("SELECT username, display_name FROM profiles WHERE id = ?").get(c.user_id);
+          return {
+            id: c.id,
+            videoId: c.video_id,
+            videoTitle: c.video_title,
+            body: c.body,
+            authorHandle: ch?.handle ?? p?.username ?? "user",
+            authorName: ch?.name || p?.display_name || "Kullanıcı",
+            createdAt: c.created_at,
+          };
+        });
+        const wordsList = db.prepare("SELECT word, created_at FROM blocked_words ORDER BY word ASC").all();
+        return sendJson(res, 200, { users: usersList, videos: videosList, comments: commentsList, blockedWords: wordsList });
+      }
+
+      case "admin_manage_action": {
+        if (meProfile?.role !== "admin") return sendRpcError(res, "not_admin", 403);
+        const act = String(args.action ?? "");
+        if (act === "set_role" || act === "set_banned" || act === "set_verified") {
+          const targetHandle = String(args.handle ?? "").trim().replace(/^@/, "").toLowerCase();
+          const ch = db.prepare("SELECT * FROM channels WHERE lower(handle) = ?").get(targetHandle);
+          const p = ch
+            ? db.prepare("SELECT * FROM profiles WHERE id = ?").get(ch.owner_id)
+            : db.prepare("SELECT * FROM profiles WHERE lower(username) = ?").get(targetHandle);
+          if (!p) return sendRpcError(res, "not_found", 404);
+          const targetFounder = isOwnerUserId(p.id) || isGekdake(ch?.handle ?? p.username);
+          if (act === "set_role") {
+            if (targetFounder && !args.on) return sendRpcError(res, "founder_protected", 403);
+            db.prepare("UPDATE profiles SET role = ? WHERE id = ?").run(args.on ? "admin" : "user", p.id);
+          } else if (act === "set_banned") {
+            if (targetFounder) return sendRpcError(res, "founder_protected", 403);
+            db.prepare("UPDATE profiles SET banned = ? WHERE id = ?").run(args.on ? 1 : 0, p.id);
+            if (args.on) {
+              db.prepare("UPDATE videos SET visibility = 'private' WHERE owner_id = ?").run(p.id);
+              if (ch) recalcChannelVideoCount(ch.id);
+            }
+          } else if (act === "set_verified") {
+            if (targetFounder && !args.on) return sendRpcError(res, "founder_protected", 403);
+            const ensured = ch ?? ensureUserChannel(p.id, p.username, p.display_name);
+            db.prepare("UPDATE channels SET verified = ? WHERE id = ?").run(args.on ? 1 : 0, ensured.id);
+          }
+          return sendJson(res, 200, true);
+        }
+        if (act === "toggle_short") {
+          const v = db.prepare("SELECT * FROM videos WHERE id = ?").get(String(args.video_id ?? ""));
+          if (!v) return sendRpcError(res, "not_found", 404);
+          const next = args.on ? 1 : 0;
+          db.prepare("UPDATE videos SET is_short = ?, short_choice = ? WHERE id = ?").run(next, next, v.id);
+          return sendJson(res, 200, true);
+        }
+        if (act === "add_word") {
+          const w = String(args.word ?? "").trim().toLowerCase();
+          if (w) db.prepare("INSERT OR IGNORE INTO blocked_words (word, created_at) VALUES (?, ?)").run(w, nowIso());
+          return sendJson(res, 200, true);
+        }
+        if (act === "remove_word") {
+          const w = String(args.word ?? "").trim().toLowerCase();
+          db.prepare("DELETE FROM blocked_words WHERE word = ?").run(w);
+          return sendJson(res, 200, true);
+        }
+        return sendRpcError(res, "bad_action", 400);
       }
 
       case "studio_comments": {

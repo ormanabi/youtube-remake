@@ -11,6 +11,8 @@ export type SessionUser = {
   onboarded: boolean;
   /** The person's channel handle, or null before migration 004 is applied. */
   channelHandle: string | null;
+  /** True when profiles.role === 'admin'. */
+  isAdmin?: boolean;
 };
 
 type SessionState = {

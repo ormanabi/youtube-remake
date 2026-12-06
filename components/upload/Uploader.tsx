@@ -8,7 +8,6 @@ import {
   ACCEPT,
   DESCRIPTION_MAX,
   TITLE_MAX,
-  UPLOADS_PER_DAY,
   formatBytes,
   formatSpeed,
   percentDone,
@@ -129,7 +128,7 @@ function DropZone({ disabled }: { disabled: boolean }) {
         </p>
       )}
       <p className="mt-auto pt-10 text-[12px] leading-4 text-text-3">
-        MP4, MOV, WebM veya MKV, en fazla 2 GB. Günde en fazla {UPLOADS_PER_DAY} video yüklenebilir.
+        MP4, MOV, WebM veya MKV · 8K 240fps Ultra HD destekli · En fazla 2 GB.
       </p>
     </div>
   );
@@ -149,24 +148,24 @@ function ShortChoice() {
   const short = useUpload((s) => s.short);
   const setShortOn = useUpload((s) => s.setShortOn);
   if (!on) return null;
-  const allowed = short.state === "ready" && short.problem === null;
+  const allowed = short.state === "ready";
   return (
-    <div className="mt-6" data-short-choice={short.state === "checking" ? "checking" : allowed ? "allowed" : "not-allowed"}>
-      <label className={`flex items-start gap-3 rounded-[2px] px-1 py-2 ${allowed ? "cursor-pointer hover:bg-hover" : "cursor-not-allowed"}`}>
+    <div className="mt-6" data-short-choice={short.state === "checking" ? "checking" : "allowed"}>
+      <label className="flex cursor-pointer items-start gap-3 rounded-[4px] border border-divider p-3 transition-colors hover:bg-hover">
         <input
           type="checkbox"
-          checked={allowed && short.on}
+          checked={short.on}
           disabled={!allowed}
           onChange={(e) => setShortOn(e.target.checked)}
           data-short-choice-box
-          className="mt-[3px] h-[18px] w-[18px] accent-[var(--link)]"
+          className="mt-[3px] h-[18px] w-[18px] accent-[var(--mark)]"
         />
         <span>
-          <span className={`block text-[14px] font-medium leading-5 ${allowed ? "text-text" : "text-text-3"}`}>Shorts olarak yükle</span>
+          <span className="block text-[14px] font-medium leading-5 text-text">Shorts videosu olarak yayınla (9:16 Dikey Akış)</span>
           <span className="block text-[13px] leading-[18px] text-text-2" data-short-choice-hint>
             {short.state === "checking"
-              ? "Dosya boyutu ve süresi kontrol ediliyor..."
-              : short.problem ?? "Dikey ve 60 saniye veya daha kısa olduğu için Shorts akışında görünebilir. Normal video olarak kalması için işareti kaldırın."}
+              ? "Video özellikleri kontrol ediliyor..."
+              : "İşaretlendiğinde videonuz dikey Shorts akışında (/shorts) yayınlanır. Normal video olarak kalması için işareti kaldırabilirsiniz."}
           </span>
         </span>
       </label>

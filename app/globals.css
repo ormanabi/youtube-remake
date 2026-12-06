@@ -379,3 +379,34 @@ html:has([data-embed-page]) body > .flex > :not(:has([data-embed-page])),
 html:has([data-embed-page]) [data-site-footer] {
   display: none;
 }
+
+/* Smooth 2019-2020 YouTube micro-animations (preserving all original colors & layout) */
+@keyframes ytThumbPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.26) rotate(-10deg); }
+  75% { transform: scale(0.95) rotate(3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes ytMenuEnter {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+[data-reaction="like"][data-on="1"] svg,
+[data-comment-like][data-on="1"] svg {
+  animation: ytThumbPop 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[role="menu"],
+[role="dialog"] > div {
+  animation: ytMenuEnter 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+article img {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+article:hover img {
+  transform: scale(1.02);
+}
+

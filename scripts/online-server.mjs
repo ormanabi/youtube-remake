@@ -32,7 +32,7 @@ const hlsRoot = join(dataDir, "hls");
 mkdirSync(storageRoot, { recursive: true });
 mkdirSync(hlsRoot, { recursive: true });
 
-const GATEWAY_PORT = Number(process.env.GATEWAY_PORT ?? 3400);
+const GATEWAY_PORT = Number(process.env.PORT ?? process.env.GATEWAY_PORT ?? 3400);
 const NEXT_PORT = Number(process.env.NEXT_PORT ?? 3401);
 const USE_TUNNEL = !process.argv.includes("--no-tunnel");
 
@@ -412,6 +412,101 @@ function syncOwnerPrivileges() {
   }
 }
 
+function hydrateCloudSnapshotIfEmpty() {
+  const count = db.prepare("SELECT COUNT(*) AS c FROM channels").get().c;
+  if (count > 0) return;
+  const snapPath = join(root, "public", "cloud-state.json");
+  if (!existsSync(snapPath)) return;
+  try {
+    const snap = JSON.parse(readFileSync(snapPath, "utf8"));
+    const ownerByChannel = new Map();
+    const userByHandle = new Map();
+    for (const ch of snap.channels ?? []) {
+      const uid = randomUUID();
+      const handle = String(ch.handle).toLowerCase();
+      const email = `${handle}@lahmacuntube.local`;
+      const created = ch.createdAt || nowIso();
+      const role = ch.isAdmin || handle === "gekdake" ? "admin" : "user";
+      db.prepare("INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, 'CLOUD_HYDRATED', ?)").run(uid, email, created);
+      db.prepare(
+        "INSERT INTO profiles (id, username, display_name, avatar_url, bio, onboarded, role, created_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)",
+      ).run(uid, handle, ch.name || handle, ch.avatarUrl || null, ch.description || "", role, created);
+      db.prepare(
+        "INSERT INTO channels (id, owner_id, handle, name, description, avatar_url, banner_url, subscriber_count, video_count, verified, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).run(
+        ch.id,
+        uid,
+        handle,
+        ch.name || handle,
+        ch.description || "",
+        ch.avatarUrl || null,
+        ch.bannerUrl || null,
+        Number(ch.subscriberCount) || 0,
+        Number(ch.videoCount) || 0,
+        ch.verified || handle === "gekdake" ? 1 : 0,
+        created,
+      );
+      if (handle === "gekdake") setSetting("OWNER_EMAIL", email);
+      ownerByChannel.set(ch.id, uid);
+      userByHandle.set(handle, uid);
+    }
+    for (const v of snap.videos ?? []) {
+      const uid = ownerByChannel.get(v.channelId);
+      if (!uid || !v.videoUrl) continue;
+      const pub = v.publishedAt || nowIso();
+      db.prepare(
+        `INSERT INTO videos (id, channel_id, owner_id, title, description, visibility, status, duration_s, width, height, thumbnail_url, hls_key, renditions, views, like_count, dislike_count, comment_count, is_short, short_choice, created_at, published_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'public', 'ready', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        v.id,
+        v.channelId,
+        uid,
+        v.title,
+        v.description || "",
+        v.durationS ?? null,
+        v.width ?? 1920,
+        v.height ?? 1080,
+        v.thumbnailUrl ?? null,
+        v.videoUrl,
+        JSON.stringify([{ name: "1080p", width: v.width ?? 1920, height: v.height ?? 1080 }]),
+        Number(v.views) || 0,
+        Number(v.likes) || 0,
+        Number(v.dislikes) || 0,
+        Number(v.commentCount) || 0,
+        v.isShort ? 1 : 0,
+        v.isShort ? 1 : 0,
+        pub,
+        pub,
+        pub,
+      );
+    }
+    for (const c of snap.comments ?? []) {
+      const handle = String(c.author?.handle || "gekdake").toLowerCase();
+      const uid = userByHandle.get(handle) || [...userByHandle.values()][0];
+      if (!uid) continue;
+      db.prepare(
+        "INSERT INTO comments (id, video_id, user_id, parent_id, reply_to_handle, body, pinned, hearted, like_count, reply_count, deleted, created_at, edited_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+      ).run(
+        c.id,
+        c.videoId,
+        uid,
+        c.parentId || null,
+        c.replyToHandle || null,
+        c.body,
+        c.pinned ? 1 : 0,
+        c.hearted ? 1 : 0,
+        Number(c.likes) || 0,
+        Number(c.replyCount) || 0,
+        c.createdAt || nowIso(),
+        c.editedAt || null,
+      );
+    }
+  } catch (err) {
+    console.error("Cloud snapshot hydration warning:", err);
+  }
+}
+
+hydrateCloudSnapshotIfEmpty();
 syncOwnerPrivileges();
 
 // 2. Password & JWT Helpers -----------------------------------------------------------
@@ -1343,7 +1438,24 @@ if (h.get("access_token") && h.get("state")) {
       }
       const email = String(body.email ?? "").trim().toLowerCase();
       const password = String(body.password ?? "");
-      const u = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
+      let u = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
+      if (!u) {
+        const cleanHandle = email.includes("@") ? email.split("@")[0] : email;
+        const prof = db.prepare("SELECT id FROM profiles WHERE lower(username) = ?").get(cleanHandle);
+        if (prof) {
+          const cand = db.prepare("SELECT * FROM users WHERE id = ?").get(prof.id);
+          if (cand?.password_hash === "CLOUD_HYDRATED" || !email.includes("@")) u = cand;
+        }
+      }
+      if (u && u.password_hash === "CLOUD_HYDRATED" && password.length >= 8) {
+        const nextHash = hashPassword(password);
+        db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(nextHash, u.id);
+        if (email.includes("@")) {
+          db.prepare("UPDATE users SET email = ? WHERE id = ?").run(email, u.id);
+          if (isGekdake(email.split("@")[0])) setSetting("OWNER_EMAIL", email);
+        }
+        u = db.prepare("SELECT * FROM users WHERE id = ?").get(u.id);
+      }
       if (!u || !verifyPassword(password, u.password_hash)) {
         return sendJson(res, 400, { error: "invalid_grant", error_description: "Invalid login credentials", message: "Invalid login credentials" });
       }

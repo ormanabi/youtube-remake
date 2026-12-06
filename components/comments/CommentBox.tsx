@@ -74,7 +74,7 @@ export function CommentBox({
     <div className="flex items-start gap-4" data-comment-box>
       {avatarName !== null && <Avatar name={avatarName} url={avatarUrl} size={size} />}
       <div className="min-w-0 flex-1">
-        <div className={`border-b ${focused ? "border-text" : "border-divider"} relative`}>
+        <div className="relative border-b border-divider">
           <textarea
             ref={ref}
             rows={1}
@@ -91,15 +91,20 @@ export function CommentBox({
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void submit();
               if (e.key === "Escape") cancel();
             }}
-            className="block w-full resize-none overflow-hidden bg-transparent pb-1 text-[14px] leading-5 text-text outline-none placeholder:text-text-2"
+            className="block w-full resize-none overflow-hidden border-0 bg-transparent pb-1.5 text-[14px] leading-5 text-text outline-none ring-0 placeholder:text-text-2 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none"
           />
-          {focused && <span aria-hidden className="absolute -bottom-px left-0 right-0 h-0.5 bg-text" />}
+          <span
+            aria-hidden
+            className={`pointer-events-none absolute -bottom-px left-0 right-0 h-[2px] origin-center bg-text transition-transform duration-200 ease-out ${
+              focused ? "scale-x-100" : "scale-x-0"
+            }`}
+          />
         </div>
         {open && (
-          <div className="mt-2 flex items-center justify-end gap-2">
+          <div className="mt-2 flex animate-[ytFadeSlideUp_150ms_ease-out] items-center justify-end gap-2">
             {tooLong && (
               <span className="mr-auto text-[12px] text-error" data-comment-too-long>
-                {[...cleanBody(text)].length.toLocaleString("en-US")} / {BODY_MAX.toLocaleString("en-US")}
+                {[...cleanBody(text)].length.toLocaleString("tr-TR")} / {BODY_MAX.toLocaleString("tr-TR")}
               </span>
             )}
             <button type="button" onClick={cancel} className="btn-text" data-comment-cancel>
@@ -110,7 +115,7 @@ export function CommentBox({
               onClick={() => void submit()}
               disabled={problem !== null}
               data-comment-submit
-              className="h-9 rounded-sm bg-link px-4 text-[14px] font-medium uppercase tracking-[0.007px] text-white disabled:cursor-default disabled:bg-[var(--sub-bg)] disabled:text-text-3"
+              className="h-9 rounded-sm bg-link px-4 text-[14px] font-medium uppercase tracking-[0.007px] text-white disabled:cursor-not-allowed disabled:bg-[var(--sub-bg)] disabled:text-text-3"
             >
               {submitLabel}
             </button>

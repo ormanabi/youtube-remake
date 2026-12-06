@@ -73,12 +73,27 @@ function startTunnelLoop() {
     let resolvedOnce = false;
     const launch = () => {
       if (stopping) return;
-      log("Starting Cloudflare HTTPS Tunnel...");
-      tunnelChild = spawn(cfBin, ["tunnel", "--url", `http://127.0.0.1:${GATEWAY_PORT}`, "--no-autoupdate"], {
+      const namedToken = process.env.CLOUDFLARE_TUNNEL_TOKEN?.trim();
+      const customDomain = process.env.CUSTOM_PUBLIC_URL?.trim();
+      log(namedToken ? "Starting Named Cloudflare HTTPS Tunnel..." : "Starting Cloudflare HTTPS Tunnel...");
+      const args = namedToken
+        ? ["tunnel", "--no-autoupdate", "run", "--token", namedToken]
+        : ["tunnel", "--url", `http://127.0.0.1:${GATEWAY_PORT}`, "--no-autoupdate"];
+      tunnelChild = spawn(cfBin, args, {
         cwd: root,
         stdio: ["ignore", "pipe", "pipe"],
         windowsHide: true,
       });
+      if (namedToken && customDomain) {
+        currentPublicUrl = customDomain.replace(/\/+$/, "");
+        writeFileSync(join(root, "LIVE_URL.txt"), currentPublicUrl + "\n");
+        writeFileSync(join(root, "online-url.txt"), currentPublicUrl + "\n");
+        log(`PUBLIC ONLINE URL: ${currentPublicUrl}`);
+        if (!resolvedOnce) {
+          resolvedOnce = true;
+          resolveFirstUrl(currentPublicUrl);
+        }
+      }
 
       const fallbackTimer = !resolvedOnce
         ? setTimeout(() => {

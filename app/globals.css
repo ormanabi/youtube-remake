@@ -121,6 +121,24 @@
     text-decoration: none;
   }
 
+  button:not(:disabled),
+  a[href],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="option"],
+  [role="tab"],
+  summary,
+  select:not(:disabled),
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
   .link {
     color: var(--link);
   }
@@ -142,11 +160,13 @@
     padding: 0 14px;
     font-size: 16px;
     outline: none;
+    transition: border-color 160ms ease;
   }
 
   .field:focus {
-    border-color: var(--focus);
-    box-shadow: inset 0 0 0 1px var(--focus);
+    border-color: var(--text);
+    box-shadow: none;
+    outline: none;
   }
 
   .field:disabled {
@@ -334,16 +354,27 @@
 }
 
 /*
- * Keyboard focus (feature 15): a visible ring on anything focused with the
- * keyboard, never on a mouse click. Fields keep their own blue border.
+ * Keyboard focus (feature 15): a visible ring on buttons/links focused with the
+ * keyboard, NEVER on text inputs, textareas, or mouse clicks.
  */
-:focus-visible {
-  outline: 2px solid var(--focus);
+:where(a, button, [role="button"]):focus-visible {
+  outline: 2px solid var(--text-2);
   outline-offset: 2px;
 }
 
+input,
+input:focus,
+input:focus-visible,
+textarea,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible,
+[contenteditable]:focus,
+[contenteditable]:focus-visible,
 .field:focus-visible {
-  outline: none;
+  outline: none !important;
+  box-shadow: none;
 }
 
 /* "Skip to content": off screen until it is focused, then top left over the top bar. */
@@ -380,33 +411,94 @@ html:has([data-embed-page]) [data-site-footer] {
   display: none;
 }
 
-/* Smooth 2019-2020 YouTube micro-animations (preserving all original colors & layout) */
+/* Smooth 2019-2020 YouTube micro-animations & interactive polish (preserving all original colors & layout) */
 @keyframes ytThumbPop {
   0% { transform: scale(1); }
-  40% { transform: scale(1.26) rotate(-10deg); }
+  40% { transform: scale(1.28) rotate(-10deg); }
   75% { transform: scale(0.95) rotate(3deg); }
   100% { transform: scale(1) rotate(0deg); }
 }
 
+@keyframes ytThumbDip {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16) rotate(8deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
 @keyframes ytMenuEnter {
-  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes ytFadeSlideUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 [data-reaction="like"][data-on="1"] svg,
-[data-comment-like][data-on="1"] svg {
+[data-comment-like][data-on="1"] svg,
+[data-short-like] svg {
   animation: ytThumbPop 280ms cubic-bezier(0.2, 0, 0, 1);
 }
 
+[data-reaction="dislike"][data-on="1"] svg,
+[data-comment-dislike][data-on="1"] svg {
+  animation: ytThumbDip 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
 [role="menu"],
+[role="listbox"],
 [role="dialog"] > div {
-  animation: ytMenuEnter 150ms cubic-bezier(0.2, 0, 0, 1);
+  animation: ytMenuEnter 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-comment] {
+  animation: ytFadeSlideUp 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+button:not(:disabled):not([data-progress]):not([data-short-tap]),
+.btn-blue,
+.btn-text {
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms cubic-bezier(0.2, 0, 0, 1), opacity 150ms ease, box-shadow 160ms ease;
+}
+
+button:not(:disabled):not([data-progress]):not([data-short-tap]):not([data-big-play]):active,
+.btn-blue:not(:disabled):active,
+.btn-text:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.btn-blue:not(:disabled):hover {
+  filter: brightness(1.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+[data-feed-card],
+[data-up-next-card] {
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-feed-card]:hover {
+  transform: translateY(-2px);
+}
+
+[data-up-next-card] {
+  border-radius: 4px;
+  padding: 2px;
+  margin: -2px;
+  transition: background-color 150ms ease, transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-up-next-card]:hover {
+  background-color: var(--hover);
 }
 
 article img {
-  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 240ms cubic-bezier(0.2, 0, 0, 1);
 }
+
 article:hover img {
-  transform: scale(1.02);
+  transform: scale(1.03);
 }
 

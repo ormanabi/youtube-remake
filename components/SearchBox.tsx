@@ -176,7 +176,7 @@ function SearchForm({
             data-active={i === active || undefined}
             onMouseEnter={() => setActive(i)}
             onClick={() => go(item.text)}
-            className={`flex cursor-default items-center gap-3 pl-4 pr-2 text-[16px] leading-8 ${
+            className={`flex cursor-pointer items-center gap-3 pl-4 pr-2 text-[16px] leading-8 transition-colors hover:bg-hover ${
               variant === "overlay" ? "h-12" : "h-8"
             } ${i === active ? "bg-[var(--active)]" : ""} ${item.kind === "recent" ? "text-[var(--recent)]" : "text-text"}`}
           >
@@ -249,7 +249,7 @@ function SearchForm({
         }}
         onKeyDown={onKeyDown}
         style={{ boxShadow: "inset 0 1px 2px rgba(0,0,0,0.06)" }}
-        className="h-10 min-w-0 flex-1 rounded-l-[2px] border border-[var(--input-border)] bg-[var(--input-bg)] px-[6px] pl-2 text-[16px] text-text outline-none placeholder:text-text-3 focus:border-[var(--focus)] [&::-webkit-search-cancel-button]:hidden"
+        className="h-10 min-w-0 flex-1 rounded-l-[2px] border border-[var(--input-border)] bg-[var(--input-bg)] px-[6px] pl-3 text-[16px] text-text outline-none transition-colors placeholder:text-text-3 focus:border-[var(--text-2)] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
       <button
         type="submit"

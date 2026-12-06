@@ -34,46 +34,23 @@ function Card({ video, channel }: { video: UpNextVideo; channel: WatchChannel })
   );
 }
 
-/** A grey card in the same shape, for the slots the feed fills later. */
-function Placeholder({ channel }: { channel: WatchChannel }) {
-  return (
-    <div className="flex gap-2" data-up-next-placeholder>
-      <div className="aspect-video w-[168px] shrink-0 bg-skeleton" />
-      <div className="min-w-0 flex-1 pr-6">
-        <div className="h-4 w-[90%] bg-skeleton" />
-        <div className="mt-1.5 h-4 w-[60%] bg-skeleton" />
-        <p className="mt-1.5 truncate text-[13px] leading-[18px] text-text-3">{channel.name}</p>
-      </div>
-    </div>
-  );
-}
-
-/** The right column: related videos (or more from this channel), padded with placeholders to 10 cards. */
+/** The right column: related videos (or more from this channel), without fake skeleton placeholders. */
 export function UpNext({ videos, channel }: { videos: UpNextVideo[]; channel: WatchChannel }) {
   const shown = videos.slice(0, UP_NEXT_COUNT);
-  const missing = UP_NEXT_COUNT - shown.length;
   return (
     <div className="px-3 pb-6 pt-4 tab:px-0 tab:pt-0">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-[16px] font-normal text-text">Sıradaki</h2>
-        <span
-          title="Otomatik oynatma yakında."
-          className="flex cursor-not-allowed items-center gap-2 text-[13px] font-medium uppercase text-text-2"
-        >
-          Otomatik oynat
-          <span aria-hidden className="relative h-[14px] w-9 rounded-full bg-[var(--progress-track)]">
-            <span className="absolute -top-[3px] left-0 h-5 w-5 rounded-full bg-[#bdbdbd] shadow" />
-          </span>
-        </span>
       </div>
-      <div className="flex flex-col gap-2">
-        {shown.map((v) => (
-          <Card key={v.id} video={v} channel={channel} />
-        ))}
-        {Array.from({ length: missing }, (_, i) => (
-          <Placeholder key={i} channel={channel} />
-        ))}
-      </div>
+      {shown.length > 0 ? (
+        <div className="flex flex-col gap-2.5">
+          {shown.map((v) => (
+            <Card key={v.id} video={v} channel={channel} />
+          ))}
+        </div>
+      ) : (
+        <p className="py-2 text-[13px] text-text-2">Sırada başka video bulunmuyor.</p>
+      )}
     </div>
   );
 }

@@ -5,8 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { AccountCircleIcon, SortIcon } from "@/components/icons";
 import { Menu } from "@/components/Menu";
-import { commentsHeader, POLL_MS, type CommentSort } from "@/lib/comments/rules";
-import { pillLabel } from "@/lib/comments/thread";
+import { POLL_MS, type CommentSort } from "@/lib/comments/rules";
 import type { CommentsInitial } from "@/lib/comments/types";
 import { useComments } from "@/lib/store/comments";
 import { useSession } from "@/lib/store/session";
@@ -124,25 +123,29 @@ export function CommentsSection({
     return () => io.disconnect();
   }, [ready, loadMore, thread.next]);
 
+  const loaded = useSession((s) => s.loaded);
   const signIn = () => {
     const here = window.location.pathname + window.location.search;
     router.push(`/login?next=${encodeURIComponent(here)}`);
   };
-  const signedIn = initial.signedIn && user !== null;
+  const signedIn = loaded ? user !== null : initial.signedIn;
   const viewer = useMemo(
-    () => (user ? { handle: user.channelHandle ?? user.username, name: user.displayName, avatarUrl: user.avatarUrl } : null),
-    [user],
+    () =>
+      user
+        ? { handle: user.channelHandle ?? user.username, name: user.displayName, avatarUrl: user.avatarUrl }
+        : initial.viewer ?? null,
+    [user, initial.viewer],
   );
-  const ctx: CommentContext = { isOwner: initial.isOwner, signedIn: initial.signedIn, viewer, channel, now, signIn };
+  const ctx: CommentContext = { isOwner: initial.isOwner, signedIn, viewer, channel, now, signIn };
 
   // Before the store has this video, show the server's first page as is.
   const view = ready ? thread : { ...thread, count: initial.count, top: initial.page.comments, next: initial.page.next, held: [] };
-  const pill = pillLabel(view.held.length);
+  const pill = view.held.length > 0 ? `${view.held.length} yeni yorum` : null;
   const off = initial.mode === "off";
   const held = initial.mode === "held" && !initial.isOwner;
 
   return (
-    <section className="px-3 pb-8 pt-6 tab:px-0" data-comments data-comments-state={off ? "turned-off" : "ready"} aria-label="Comments">
+    <section className="px-3 pb-8 pt-6 tab:px-0" data-comments data-comments-state={off ? "turned-off" : "ready"} aria-label="Yorumlar">
       {off ? (
         <p className="border-t border-divider pt-6 text-center text-[14px] text-text-2" data-comments-off>
           Yorumlar kapalı.
@@ -151,7 +154,7 @@ export function CommentsSection({
         <>
           <div className="mb-6 flex items-center gap-6">
             <h2 className="text-[16px] font-normal leading-[22px] text-text" data-comments-count>
-              {commentsHeader(view.count)}
+              {Math.max(0, Math.floor(Number(view.count) || 0)).toLocaleString("tr-TR")} Yorum
             </h2>
             <SortMenu />
           </div>
@@ -160,11 +163,13 @@ export function CommentsSection({
             <p className="mb-6 text-[14px] text-text-2" data-comments-held>
               Yorumlar yayınlanmadan önce video sahibi tarafından incelenir.
             </p>
-          ) : initial.signedIn ? (
+          ) : signedIn ? (
             <CommentBox
-              avatarName={viewer?.name ?? "You"}
+              avatarName={viewer?.name ?? "Sen"}
               avatarUrl={viewer?.avatarUrl}
-              onSubmit={(body) => (viewer ? post(body, null, viewer, initial.isOwner) : false)}
+              onSubmit={(body) =>
+                post(body, null, viewer ?? { handle: "user", name: "Sen", avatarUrl: null }, initial.isOwner)
+              }
             />
           ) : (
             <div className="flex items-center gap-4" data-comments-signed-out>
@@ -220,13 +225,13 @@ export function CommentsSection({
 /** The section without a database: a note where the comments would be. */
 export function CommentsUnavailable() {
   return (
-    <section className="px-3 pb-8 pt-6 tab:px-0" data-comments data-comments-state="no-db" aria-label="Comments">
-      <h2 className="mb-4 text-[16px] text-text">Comments</h2>
+    <section className="px-3 pb-8 pt-6 tab:px-0" data-comments data-comments-state="no-db" aria-label="Yorumlar">
+      <h2 className="mb-4 text-[16px] text-text">Yorumlar</h2>
       <div className="flex items-center gap-4">
         <Avatar name="?" size={40} />
         <div role="status" className="flex-1 rounded-sm border border-divider bg-surface px-4 py-3 text-[14px] leading-5 text-text">
-          <p className="font-medium">database not connected</p>
-          <p className="mt-1 text-text-2">Comments show here once the publishable key is set.</p>
+          <p className="font-medium">Veritabanı bağlı değil</p>
+          <p className="mt-1 text-text-2">Sunucu bağlantısı kurulduğunda yorumlar burada görünür.</p>
         </div>
       </div>
     </section>

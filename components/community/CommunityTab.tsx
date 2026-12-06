@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { CloseIcon, DeleteIcon, ImageIcon, PollIcon, ThumbUpIcon, VerifiedBadge } from "@/components/icons";
@@ -254,7 +255,8 @@ function PostCard({
   preview: boolean;
   onDelete: (id: string) => void;
 }) {
-  const signedIn = useSession((s) => s.user !== null);
+  const router = useRouter();
+  const signedIn = useSession((s) => (s.loaded ? s.user !== null : post.likedByMe || post.myVote !== null));
   const [liked, setLiked] = useState(post.likedByMe);
   const [likeCount, setLikeCount] = useState(post.likeCount);
   const [myVote, setMyVote] = useState<number | null>(post.myVote);
@@ -263,7 +265,11 @@ function PostCard({
   const [busy, setBusy] = useState(false);
 
   async function toggleLike() {
-    if (preview || !signedIn || busy) return;
+    if (preview || busy) return;
+    if (!signedIn) {
+      router.push(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      return;
+    }
     const prevLiked = liked;
     const prevCount = likeCount;
     setLiked(!prevLiked);
@@ -390,15 +396,15 @@ function PostCard({
             <button
               type="button"
               onClick={() => void toggleLike()}
-              disabled={preview || !signedIn}
+              disabled={preview}
               aria-pressed={liked}
-              aria-label={liked ? "Unlike post" : "Like post"}
+              aria-label={liked ? "Gönderiyi beğenmekten vazgeç" : "Gönderiyi beğen"}
               className={`inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-[13px] hover:bg-hover disabled:opacity-70 ${
                 liked ? "font-medium text-[var(--link)]" : "text-text-2"
               }`}
             >
               <ThumbUpIcon className="h-4 w-4" />
-              <span>{likeCount > 0 ? likeCount.toLocaleString("en-US") : ""}</span>
+              <span>{likeCount > 0 ? likeCount.toLocaleString("tr-TR") : ""}</span>
             </button>
           </div>
         </div>

@@ -365,6 +365,36 @@ function syncOwnerPrivileges() {
       db.prepare("DELETE FROM videos WHERE id = ?").run(s.id);
     }
   }
+  // Normalize any legacy absolute tunnel/local URLs stored in media columns.
+  for (const vRow of db.prepare("SELECT id, thumbnail_url FROM videos WHERE thumbnail_url IS NOT NULL").all()) {
+    const cleaned = cleanStorageUrl(vRow.thumbnail_url);
+    if (cleaned !== vRow.thumbnail_url) {
+      db.prepare("UPDATE videos SET thumbnail_url = ? WHERE id = ?").run(cleaned, vRow.id);
+    }
+  }
+  for (const cRow of db.prepare("SELECT id, avatar_url, banner_url FROM channels").all()) {
+    const av = cleanStorageUrl(cRow.avatar_url);
+    const bn = cleanStorageUrl(cRow.banner_url);
+    if (av !== cRow.avatar_url || bn !== cRow.banner_url) {
+      db.prepare("UPDATE channels SET avatar_url = ?, banner_url = ? WHERE id = ?").run(av, bn, cRow.id);
+    }
+  }
+  for (const pRow of db.prepare("SELECT id, avatar_url FROM profiles WHERE avatar_url IS NOT NULL").all()) {
+    const av = cleanStorageUrl(pRow.avatar_url);
+    if (av !== pRow.avatar_url) {
+      db.prepare("UPDATE profiles SET avatar_url = ? WHERE id = ?").run(av, pRow.id);
+    }
+  }
+  // Reconcile reaction & comment counters on startup.
+  db.exec(`
+    UPDATE comments SET
+      like_count = (SELECT COUNT(*) FROM comment_likes cl WHERE cl.comment_id = comments.id),
+      reply_count = (SELECT COUNT(*) FROM comments r WHERE r.parent_id = comments.id AND r.deleted = 0);
+    UPDATE videos SET
+      like_count = (SELECT COUNT(*) FROM reactions rx WHERE rx.video_id = videos.id AND rx.kind = 'like'),
+      dislike_count = (SELECT COUNT(*) FROM reactions rx WHERE rx.video_id = videos.id AND rx.kind = 'dislike'),
+      comment_count = (SELECT COUNT(*) FROM comments cm WHERE cm.video_id = videos.id AND cm.deleted = 0);
+  `);
   // Nobody is admin or verified unless their e-mail is the owner's e-mail.
   const email = ownerEmail();
   db.prepare("UPDATE profiles SET role = 'user'").run();
@@ -794,6 +824,18 @@ async function readJsonBody(req) {
   }
 }
 
+function corsHeadersFor(req) {
+  const origin = req?.headers?.origin;
+  if (origin) {
+    return {
+      "access-control-allow-origin": origin,
+      "access-control-allow-credentials": "true",
+      vary: "Origin",
+    };
+  }
+  return { "access-control-allow-origin": "*" };
+}
+
 function sendJson(res, status, data, extraHeaders = {}) {
   if (res.headersSent || res.writableEnded) return true;
   if (status === 200 && res._pgrstSingle && Array.isArray(data)) {
@@ -806,8 +848,8 @@ function sendJson(res, status, data, extraHeaders = {}) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
-    "access-control-allow-origin": "*",
-    "access-control-allow-headers": "*",
+    ...corsHeadersFor(res._req),
+    "access-control-allow-headers": "authorization, content-type, apikey, x-client-info, accept, prefer, x-append, x-upsert, cache-control, x-viewer-key",
     "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
     "cache-control": "no-store",
     ...extraHeaders,
@@ -866,10 +908,11 @@ async function readFormBody(req) {
 // 6. Supabase REST / Auth / Storage Request Handler -----------------------------------
 
 async function handleSupabaseApi(req, res, url) {
+  res._req = req;
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
-      "access-control-allow-origin": "*",
-      "access-control-allow-headers": "*",
+      ...corsHeadersFor(req),
+      "access-control-allow-headers": "authorization, content-type, apikey, x-client-info, accept, prefer, x-append, x-upsert, cache-control, x-viewer-key",
       "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
     });
     res.end();
@@ -1532,13 +1575,13 @@ if (h.get("access_token") && h.get("state")) {
             height: v.height,
             views: v.views,
             renditions: parseJsonCol(v.renditions, []),
-            thumbnail_url: v.thumbnail_url,
+            thumbnail_url: cleanStorageUrl(v.thumbnail_url),
             hls_key: v.hls_key,
             preview_sprite_key: v.preview_sprite_key,
             channel_id: ch.id,
             channel_handle: ch.handle,
             channel_name: ch.name,
-            channel_avatar_url: ch.avatar_url,
+            channel_avatar_url: cleanStorageUrl(ch.avatar_url),
             channel_verified: Boolean(ch.verified),
             channel_subscriber_count: ch.subscriber_count,
           },
@@ -1594,7 +1637,7 @@ if (h.get("access_token") && h.get("state")) {
               duration_s: v.duration_s,
               width: v.width ?? 360,
               height: v.height ?? 640,
-              thumbnail_url: v.thumbnail_url,
+              thumbnail_url: cleanStorageUrl(v.thumbnail_url),
               hls_key: v.hls_key,
               published_at: v.published_at ?? v.created_at,
               views: v.views,
@@ -1605,8 +1648,8 @@ if (h.get("access_token") && h.get("state")) {
               channel_id: ch?.id ?? v.channel_id,
               channel_handle: ch?.handle ?? "channel",
               channel_name: ch?.name ?? "Channel",
-              channel_avatar_url: ch?.avatar_url ?? null,
-    channel_verified: Boolean(ch?.verified),
+              channel_avatar_url: cleanStorageUrl(ch?.avatar_url ?? null),
+              channel_verified: Boolean(ch?.verified),
               tier: 0,
               score: v.views + 1,
               as_of: now,
@@ -1628,7 +1671,7 @@ if (h.get("access_token") && h.get("state")) {
             duration_s: v.duration_s,
             width: v.width ?? 360,
             height: v.height ?? 640,
-            thumbnail_url: v.thumbnail_url,
+            thumbnail_url: cleanStorageUrl(v.thumbnail_url),
             hls_key: v.hls_key,
             published_at: v.published_at ?? v.created_at,
             views: v.views,
@@ -1639,25 +1682,30 @@ if (h.get("access_token") && h.get("state")) {
             channel_id: ch?.id ?? v.channel_id,
             channel_handle: ch?.handle ?? "channel",
             channel_name: ch?.name ?? "Channel",
-            channel_avatar_url: ch?.avatar_url ?? null,
-    channel_verified: Boolean(ch?.verified),
+            channel_avatar_url: cleanStorageUrl(ch?.avatar_url ?? null),
+            channel_verified: Boolean(ch?.verified),
             is_short: Boolean(v.is_short),
           },
         ]);
       }
 
       case "video_engagement": {
-        const v = db.prepare("SELECT * FROM videos WHERE id = ?").get(args.video_id);
+        const v = db.prepare("SELECT * FROM videos WHERE id = ?").get(String(args.video_id ?? "").toLowerCase());
         if (!v) return sendJson(res, 200, []);
         const rx = me ? db.prepare("SELECT kind FROM reactions WHERE video_id = ? AND user_id = ?").get(v.id, me.id) : null;
         const hist = me ? db.prepare("SELECT position_s FROM history WHERE video_id = ? AND user_id = ?").get(v.id, me.id) : null;
         const isOwner = Boolean(me && me.id === v.owner_id);
+        const likes = db.prepare("SELECT COUNT(*) AS c FROM reactions WHERE video_id = ? AND kind = 'like'").get(v.id).c;
+        const dislikes = db.prepare("SELECT COUNT(*) AS c FROM reactions WHERE video_id = ? AND kind = 'dislike'").get(v.id).c;
+        if (v.like_count !== likes || v.dislike_count !== dislikes) {
+          db.prepare("UPDATE videos SET like_count = ?, dislike_count = ? WHERE id = ?").run(likes, dislikes, v.id);
+        }
         return sendJson(res, 200, [
           {
-            like_count: v.like_count,
-            dislike_count: isOwner ? v.dislike_count : null,
+            like_count: likes,
+            dislike_count: isOwner ? dislikes : null,
             my_reaction: rx?.kind ?? null,
-            resume_position_s: hist?.position_s ?? null,
+            position_s: hist?.position_s ?? null,
             duration_s: v.duration_s,
           },
         ]);
@@ -1754,9 +1802,11 @@ if (h.get("access_token") && h.get("state")) {
       case "history_paused":
         return sendJson(res, 200, Boolean(meProfile?.history_paused));
 
-      case "set_history_paused":
-        if (me) db.prepare("UPDATE profiles SET history_paused = ? WHERE id = ?").run(args.paused ? 1 : 0, me.id);
-        return sendJson(res, 200, Boolean(args.paused));
+      case "set_history_paused": {
+        const paused = Boolean(args.on ?? args.paused);
+        if (me) db.prepare("UPDATE profiles SET history_paused = ? WHERE id = ?").run(paused ? 1 : 0, me.id);
+        return sendJson(res, 200, paused);
+      }
 
       case "clear_history":
         if (me) db.prepare("DELETE FROM history WHERE user_id = ?").run(me.id);
@@ -1767,14 +1817,20 @@ if (h.get("access_token") && h.get("state")) {
         return sendJson(res, 200, true);
 
       case "comments_info": {
-        const v = db.prepare("SELECT * FROM videos WHERE id = ?").get(args.video_id);
+        const v = db.prepare("SELECT * FROM videos WHERE id = ? AND deleted_at IS NULL").get(String(args.video_id ?? "").toLowerCase());
         if (!v) return sendJson(res, 200, []);
+        const isOwner = Boolean(me && me.id === v.owner_id);
+        if (v.status !== "ready" || (v.visibility === "private" && !isOwner)) return sendJson(res, 200, []);
         const ch = db.prepare("SELECT * FROM channels WHERE id = ?").get(v.channel_id);
+        const liveCount = db.prepare("SELECT COUNT(*) AS c FROM comments WHERE video_id = ? AND deleted = 0").get(v.id).c;
+        if (v.comment_count !== liveCount) {
+          db.prepare("UPDATE videos SET comment_count = ? WHERE id = ?").run(liveCount, v.id);
+        }
         return sendJson(res, 200, [
           {
-            comment_count: v.comment_count,
+            comment_count: liveCount,
             mode: v.comments_mode ?? ch?.comments_default ?? "on",
-            is_owner: Boolean(me && me.id === v.owner_id),
+            is_owner: isOwner,
           },
         ]);
       }
@@ -1782,74 +1838,183 @@ if (h.get("access_token") && h.get("state")) {
       case "list_comments":
       case "comments_since":
       case "list_replies": {
-        let rows;
-        if (fn === "list_replies") {
-          rows = db.prepare("SELECT * FROM comments WHERE parent_id = ? AND deleted = 0 ORDER BY created_at ASC LIMIT ?").all(args.parent_id, Number(args.lim ?? 20));
-        } else {
-          rows = db.prepare("SELECT * FROM comments WHERE video_id = ? AND parent_id IS NULL AND deleted = 0").all(args.video_id);
-          if (args.sort === "newest" || fn === "comments_since") {
-            rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
-          } else {
-            rows.sort((a, b) => b.pinned - a.pinned || b.like_count - a.like_count || b.created_at.localeCompare(a.created_at));
-          }
-          rows = rows.slice(0, Number(args.lim ?? 20));
-        }
-        const v = rows[0] ? db.prepare("SELECT * FROM videos WHERE id = ?").get(rows[0].video_id) : null;
-        return sendJson(
-          res,
-          200,
-          rows.map((c) => {
-            const p = db.prepare("SELECT * FROM profiles WHERE id = ?").get(c.user_id);
-            const ch = db.prepare("SELECT * FROM channels WHERE owner_id = ?").get(c.user_id);
-            const liked = me ? Boolean(db.prepare("SELECT 1 FROM comment_likes WHERE comment_id = ? AND user_id = ?").get(c.id, me.id)) : false;
+        const hydrateCard = (c, vRow) => {
+          const deleted = Boolean(c.deleted);
+          if (deleted) {
             return {
               id: c.id,
               video_id: c.video_id,
               parent_id: c.parent_id,
-              reply_to_handle: c.reply_to_handle,
-              body: c.body,
+              reply_to_handle: null,
+              body: null,
               like_count: c.like_count,
               reply_count: c.reply_count,
-              pinned: Boolean(c.pinned),
-              hearted: Boolean(c.hearted),
-              deleted: Boolean(c.deleted),
+              pinned: false,
+              hearted: false,
+              deleted: true,
               edited_at: c.edited_at,
               created_at: c.created_at,
-              author_handle: ch?.handle ?? p?.username ?? "user",
-              author_name: ch?.name ?? p?.display_name ?? "User",
-              author_avatar_url: ch?.avatar_url ?? p?.avatar_url ?? null,
-              author_verified: Boolean(ch?.verified),
-              by_owner: Boolean(v && c.user_id === v.owner_id),
+              author_handle: null,
+              author_name: null,
+              author_avatar_url: null,
+              author_verified: false,
+              by_owner: false,
               mine: Boolean(me && c.user_id === me.id),
-              liked: liked,
+              liked: false,
             };
-          }),
-        );
+          }
+          const p = db.prepare("SELECT * FROM profiles WHERE id = ?").get(c.user_id);
+          const ch = db.prepare("SELECT * FROM channels WHERE owner_id = ?").get(c.user_id);
+          const liked = me ? Boolean(db.prepare("SELECT 1 FROM comment_likes WHERE comment_id = ? AND user_id = ?").get(c.id, me.id)) : false;
+          return {
+            id: c.id,
+            video_id: c.video_id,
+            parent_id: c.parent_id,
+            reply_to_handle: c.reply_to_handle,
+            body: c.body,
+            like_count: c.like_count,
+            reply_count: c.reply_count,
+            pinned: Boolean(c.pinned),
+            hearted: Boolean(c.hearted),
+            deleted: false,
+            edited_at: c.edited_at,
+            created_at: c.created_at,
+            author_handle: ch?.handle ?? p?.username ?? "user",
+            author_name: ch?.name || p?.display_name || p?.username || "Kullanıcı",
+            author_avatar_url: cleanStorageUrl(ch?.avatar_url ?? p?.avatar_url ?? null),
+            author_verified: Boolean(ch?.verified),
+            by_owner: Boolean(vRow && c.user_id === vRow.owner_id),
+            mine: Boolean(me && c.user_id === me.id),
+            liked,
+          };
+        };
+
+        const cursor = args.cursor && typeof args.cursor === "object" ? args.cursor : null;
+        const cmpDesc = (a, b) => {
+          const dt = Date.parse(b.created_at) - Date.parse(a.created_at);
+          if (dt !== 0) return dt;
+          return b.id.toLowerCase().localeCompare(a.id.toLowerCase());
+        };
+        const cmpAsc = (a, b) => -cmpDesc(a, b);
+
+        if (fn === "list_replies") {
+          const parent = db.prepare("SELECT * FROM comments WHERE id = ? AND parent_id IS NULL").get(String(args.parent_id ?? "").toLowerCase());
+          if (!parent) return sendJson(res, 200, []);
+          const v = db.prepare("SELECT * FROM videos WHERE id = ? AND deleted_at IS NULL").get(parent.video_id);
+          if (!v) return sendJson(res, 200, []);
+          const ch = db.prepare("SELECT comments_default FROM channels WHERE id = ?").get(v.channel_id);
+          if ((v.comments_mode ?? ch?.comments_default ?? "on") === "off") return sendJson(res, 200, []);
+          const lim = Math.min(Math.max(Number(args.lim ?? 10), 1), 50);
+          let rows = db.prepare("SELECT * FROM comments WHERE parent_id = ? AND deleted = 0").all(parent.id);
+          rows.sort(cmpAsc);
+          if (cursor?.at) {
+            const cTime = Date.parse(cursor.at);
+            const cId = String(cursor.id ?? "").toLowerCase();
+            rows = rows.filter((r) => {
+              const dt = Date.parse(r.created_at) - cTime;
+              return dt > 0 || (dt === 0 && r.id.toLowerCase() > cId);
+            });
+          }
+          return sendJson(res, 200, rows.slice(0, lim).map((r) => hydrateCard(r, v)));
+        }
+
+        const vid = String(args.video_id ?? "").toLowerCase();
+        const v = db.prepare("SELECT * FROM videos WHERE id = ? AND deleted_at IS NULL").get(vid);
+        if (!v) return sendJson(res, 200, []);
+        const ch = db.prepare("SELECT comments_default FROM channels WHERE id = ?").get(v.channel_id);
+        if ((v.comments_mode ?? ch?.comments_default ?? "on") === "off") return sendJson(res, 200, []);
+
+        if (fn === "comments_since") {
+          const lim = Math.min(Math.max(Number(args.lim ?? 50), 1), 100);
+          let rows = db.prepare("SELECT * FROM comments WHERE video_id = ? AND parent_id IS NULL AND deleted = 0").all(v.id);
+          if (cursor?.at) {
+            const cTime = Date.parse(cursor.at);
+            const cId = String(cursor.id ?? "").toLowerCase();
+            rows = rows.filter((r) => {
+              const dt = Date.parse(r.created_at) - cTime;
+              return dt > 0 || (dt === 0 && r.id.toLowerCase() > cId);
+            });
+          }
+          rows.sort(cmpDesc);
+          return sendJson(res, 200, rows.slice(0, lim).map((r) => hydrateCard(r, v)));
+        }
+
+        const sort = args.sort ?? "top";
+        if (sort !== "top" && sort !== "newest") return sendRpcError(res, "bad_sort", 400);
+        const lim = Math.min(Math.max(Number(args.lim ?? 20), 1), 50);
+        const pinnedRows = !cursor
+          ? db.prepare("SELECT * FROM comments WHERE video_id = ? AND parent_id IS NULL AND pinned = 1 AND deleted = 0").all(v.id)
+          : [];
+        let rows = db
+          .prepare("SELECT * FROM comments WHERE video_id = ? AND parent_id IS NULL AND pinned = 0 AND (deleted = 0 OR reply_count > 0)")
+          .all(v.id);
+
+        if (sort === "newest") {
+          rows.sort(cmpDesc);
+          if (cursor?.at) {
+            const cTime = Date.parse(cursor.at);
+            const cId = String(cursor.id ?? "ffffffff-ffff-ffff-ffff-ffffffffffff").toLowerCase();
+            rows = rows.filter((r) => {
+              const dt = Date.parse(r.created_at) - cTime;
+              return dt < 0 || (dt === 0 && r.id.toLowerCase() < cId);
+            });
+          }
+        } else {
+          rows.sort((a, b) => b.like_count - a.like_count || cmpDesc(a, b));
+          if (cursor?.at) {
+            const cLikes = Number(cursor.likes ?? 0);
+            const cTime = Date.parse(cursor.at);
+            const cId = String(cursor.id ?? "ffffffff-ffff-ffff-ffff-ffffffffffff").toLowerCase();
+            rows = rows.filter((r) => {
+              if (r.like_count !== cLikes) return r.like_count < cLikes;
+              const dt = Date.parse(r.created_at) - cTime;
+              return dt < 0 || (dt === 0 && r.id.toLowerCase() < cId);
+            });
+          }
+        }
+        return sendJson(res, 200, [...pinnedRows, ...rows.slice(0, lim)].map((r) => hydrateCard(r, v)));
       }
 
       case "post_comment": {
         if (!me) return sendRpcError(res, "not_signed_in", 401);
-        const v = db.prepare("SELECT * FROM videos WHERE id = ?").get(args.video_id);
-        if (!v) return sendRpcError(res, "not_found", 404);
-        const body = String(args.body ?? "").trim();
-        if (!body) return sendRpcError(res, "body_empty");
+        if (!meProfile?.onboarded) return sendRpcError(res, "not_onboarded", 403);
+        const v = db.prepare("SELECT * FROM videos WHERE id = ? AND deleted_at IS NULL").get(String(args.video_id ?? "").toLowerCase());
+        if (!v || v.status !== "ready") return sendRpcError(res, "not_found", 404);
+        if (v.visibility === "private" && v.owner_id !== me.id) return sendRpcError(res, "not_found", 404);
+        const vCh = db.prepare("SELECT comments_default FROM channels WHERE id = ?").get(v.channel_id);
+        const mode = v.comments_mode ?? vCh?.comments_default ?? "on";
+        if (mode === "off") return sendRpcError(res, "comments_disabled", 403);
+        if (mode === "held" && v.owner_id !== me.id) return sendRpcError(res, "comments_held", 403);
+        const body = String(args.body ?? "")
+          .replace(/\r\n/g, "\n")
+          .replace(/\n{3,}/g, "\n\n")
+          .replace(/^[ \t\n\r]+|[ \t\n\r]+$/g, "");
+        if (!body) return sendRpcError(res, "bad_body", 400);
+        if ([...body].length > 2000) return sendRpcError(res, "body_too_long", 400);
         const id = randomUUID();
         const ts = nowIso();
-        let parentId = args.parent_id ?? null;
+        let parentId = args.parent_id ? String(args.parent_id).toLowerCase() : null;
         let replyToHandle = null;
         if (parentId) {
           const parent = db.prepare("SELECT * FROM comments WHERE id = ?").get(parentId);
-          if (parent?.parent_id) {
+          if (!parent || parent.video_id !== v.id) return sendRpcError(res, "bad_parent", 400);
+          if (parent.parent_id) {
             const targetCh = db.prepare("SELECT handle FROM channels WHERE owner_id = ?").get(parent.user_id);
             replyToHandle = targetCh?.handle ?? null;
             parentId = parent.parent_id;
           }
-          db.prepare("UPDATE comments SET reply_count = reply_count + 1 WHERE id = ?").run(parentId);
+          const top = db.prepare("SELECT * FROM comments WHERE id = ?").get(parentId);
+          if (!top || (top.deleted && top.reply_count === 0)) return sendRpcError(res, "bad_parent", 400);
         }
         db.prepare(
           "INSERT INTO comments (id, video_id, user_id, parent_id, reply_to_handle, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         ).run(id, v.id, me.id, parentId, replyToHandle, body, ts);
-        db.prepare("UPDATE videos SET comment_count = comment_count + 1 WHERE id = ?").run(v.id);
+        if (parentId) {
+          const rc = db.prepare("SELECT COUNT(*) AS c FROM comments WHERE parent_id = ? AND deleted = 0").get(parentId).c;
+          db.prepare("UPDATE comments SET reply_count = ? WHERE id = ?").run(rc, parentId);
+        }
+        const totalComments = db.prepare("SELECT COUNT(*) AS c FROM comments WHERE video_id = ? AND deleted = 0").get(v.id).c;
+        db.prepare("UPDATE videos SET comment_count = ? WHERE id = ?").run(totalComments, v.id);
         const ch = db.prepare("SELECT * FROM channels WHERE owner_id = ?").get(me.id);
         return sendJson(res, 200, [
           {
@@ -1866,8 +2031,8 @@ if (h.get("access_token") && h.get("state")) {
             edited_at: null,
             created_at: ts,
             author_handle: ch?.handle ?? meProfile?.username ?? "user",
-            author_name: ch?.name ?? meProfile?.display_name ?? "User",
-            author_avatar_url: ch?.avatar_url ?? meProfile?.avatar_url ?? null,
+            author_name: ch?.name || meProfile?.display_name || meProfile?.username || "Kullanıcı",
+            author_avatar_url: cleanStorageUrl(ch?.avatar_url ?? meProfile?.avatar_url ?? null),
             author_verified: Boolean(ch?.verified),
             by_owner: me.id === v.owner_id,
             mine: true,
@@ -1878,63 +2043,124 @@ if (h.get("access_token") && h.get("state")) {
 
       case "edit_comment": {
         if (!me) return sendRpcError(res, "not_signed_in", 401);
-        const c = db.prepare("SELECT * FROM comments WHERE id = ? AND user_id = ?").get(args.comment_id, me.id);
-        if (!c) return sendRpcError(res, "not_found", 404);
-        const body = String(args.body ?? "").trim();
-        const ts = nowIso();
-        db.prepare("UPDATE comments SET body = ?, edited_at = ? WHERE id = ?").run(body, ts, c.id);
+        const cid = String(args.comment_id ?? "").toLowerCase();
+        const c = db.prepare("SELECT * FROM comments WHERE id = ?").get(cid);
+        if (!c || c.deleted) return sendRpcError(res, "not_found", 404);
+        if (c.user_id !== me.id) return sendRpcError(res, "not_allowed", 403);
+        const body = String(args.body ?? "")
+          .replace(/\r\n/g, "\n")
+          .replace(/\n{3,}/g, "\n\n")
+          .replace(/^[ \t\n\r]+|[ \t\n\r]+$/g, "");
+        if (!body) return sendRpcError(res, "bad_body", 400);
+        if ([...body].length > 2000) return sendRpcError(res, "body_too_long", 400);
+        const editedAt = c.body === body ? c.edited_at : nowIso();
+        db.prepare("UPDATE comments SET body = ?, edited_at = ? WHERE id = ?").run(body, editedAt, c.id);
+        const v = db.prepare("SELECT * FROM videos WHERE id = ?").get(c.video_id);
         const ch = db.prepare("SELECT * FROM channels WHERE owner_id = ?").get(me.id);
+        const liked = Boolean(db.prepare("SELECT 1 FROM comment_likes WHERE comment_id = ? AND user_id = ?").get(c.id, me.id));
         return sendJson(res, 200, [
           {
-            ...c,
+            id: c.id,
+            video_id: c.video_id,
+            parent_id: c.parent_id,
+            reply_to_handle: c.reply_to_handle,
             body,
-            edited_at: ts,
+            like_count: c.like_count,
+            reply_count: c.reply_count,
             pinned: Boolean(c.pinned),
             hearted: Boolean(c.hearted),
             deleted: false,
+            edited_at: editedAt,
+            created_at: c.created_at,
             author_handle: ch?.handle ?? meProfile?.username ?? "user",
-            author_name: ch?.name ?? meProfile?.display_name ?? "User",
-            author_avatar_url: ch?.avatar_url ?? meProfile?.avatar_url ?? null,
+            author_name: ch?.name || meProfile?.display_name || meProfile?.username || "Kullanıcı",
+            author_avatar_url: cleanStorageUrl(ch?.avatar_url ?? meProfile?.avatar_url ?? null),
             author_verified: Boolean(ch?.verified),
-            by_owner: false,
+            by_owner: Boolean(v && me.id === v.owner_id),
             mine: true,
-            liked: false,
+            liked,
           },
         ]);
       }
 
       case "delete_comment": {
         if (!me) return sendRpcError(res, "not_signed_in", 401);
-        const c = db.prepare("SELECT * FROM comments WHERE id = ?").get(args.comment_id);
-        if (!c) return sendRpcError(res, "not_found", 404);
-        db.prepare("UPDATE comments SET deleted = 1 WHERE id = ?").run(c.id);
-        db.prepare("UPDATE videos SET comment_count = MAX(0, comment_count - 1) WHERE id = ?").run(c.video_id);
+        const c = db.prepare("SELECT * FROM comments WHERE id = ?").get(String(args.comment_id ?? "").toLowerCase());
+        if (!c || c.deleted) return sendRpcError(res, "not_found", 404);
+        const v = db.prepare("SELECT * FROM videos WHERE id = ?").get(c.video_id);
+        if (c.user_id !== me.id && (!v || v.owner_id !== me.id)) return sendRpcError(res, "not_allowed", 403);
+        db.prepare("UPDATE comments SET deleted = 1, body = '', pinned = 0, hearted = 0 WHERE id = ?").run(c.id);
+        if (c.parent_id) {
+          const rc = db.prepare("SELECT COUNT(*) AS c FROM comments WHERE parent_id = ? AND deleted = 0").get(c.parent_id).c;
+          db.prepare("UPDATE comments SET reply_count = ? WHERE id = ?").run(rc, c.parent_id);
+        }
+        const totalComments = db.prepare("SELECT COUNT(*) AS c FROM comments WHERE video_id = ? AND deleted = 0").get(c.video_id).c;
+        db.prepare("UPDATE videos SET comment_count = ? WHERE id = ?").run(totalComments, c.video_id);
         return sendJson(res, 200, true);
       }
 
       case "like_comment": {
         if (!me) return sendRpcError(res, "not_signed_in", 401);
-        const cid = args.comment_id;
-        if (args.on) {
-          db.prepare("INSERT OR IGNORE INTO comment_likes (comment_id, user_id) VALUES (?, ?)").run(cid, me.id);
+        const cid = String(args.comment_id ?? "").toLowerCase();
+        const c = db.prepare("SELECT * FROM comments WHERE id = ?").get(cid);
+        if (!c || c.deleted) return sendRpcError(res, "not_found", 404);
+        const already = Boolean(db.prepare("SELECT 1 FROM comment_likes WHERE comment_id = ? AND user_id = ?").get(c.id, me.id));
+        const want = args.on === null || args.on === undefined ? !already : Boolean(args.on);
+        if (want) {
+          db.prepare("INSERT OR IGNORE INTO comment_likes (comment_id, user_id) VALUES (?, ?)").run(c.id, me.id);
         } else {
-          db.prepare("DELETE FROM comment_likes WHERE comment_id = ? AND user_id = ?").run(cid, me.id);
+          db.prepare("DELETE FROM comment_likes WHERE comment_id = ? AND user_id = ?").run(c.id, me.id);
         }
-        const cnt = db.prepare("SELECT COUNT(*) AS c FROM comment_likes WHERE comment_id = ?").get(cid).c;
-        db.prepare("UPDATE comments SET like_count = ? WHERE id = ?").run(cnt, cid);
-        return sendJson(res, 200, [{ liked: Boolean(args.on), like_count: cnt }]);
+        const cnt = db.prepare("SELECT COUNT(*) AS c FROM comment_likes WHERE comment_id = ?").get(c.id).c;
+        db.prepare("UPDATE comments SET like_count = ? WHERE id = ?").run(cnt, c.id);
+        return sendJson(res, 200, [{ liked: want, like_count: cnt }]);
+      }
+
+      case "pin_comment": {
+        if (!me) return sendRpcError(res, "not_signed_in", 401);
+        const c = db.prepare("SELECT * FROM comments WHERE id = ?").get(String(args.comment_id ?? "").toLowerCase());
+        if (!c || c.deleted) return sendRpcError(res, "not_found", 404);
+        const v = db.prepare("SELECT * FROM videos WHERE id = ?").get(c.video_id);
+        if (!v || v.owner_id !== me.id || c.parent_id !== null) return sendRpcError(res, "not_allowed", 403);
+        const want = args.on === null || args.on === undefined ? true : Boolean(args.on);
+        if (want) {
+          db.prepare("UPDATE comments SET pinned = 0 WHERE video_id = ? AND id <> ?").run(c.video_id, c.id);
+          db.prepare("UPDATE comments SET pinned = 1 WHERE id = ?").run(c.id);
+        } else {
+          db.prepare("UPDATE comments SET pinned = 0 WHERE id = ?").run(c.id);
+        }
+        return sendJson(res, 200, want);
+      }
+
+      case "heart_comment": {
+        if (!me) return sendRpcError(res, "not_signed_in", 401);
+        const c = db.prepare("SELECT * FROM comments WHERE id = ?").get(String(args.comment_id ?? "").toLowerCase());
+        if (!c || c.deleted) return sendRpcError(res, "not_found", 404);
+        const v = db.prepare("SELECT * FROM videos WHERE id = ?").get(c.video_id);
+        if (!v || v.owner_id !== me.id) return sendRpcError(res, "not_allowed", 403);
+        const want = args.on === null || args.on === undefined ? true : Boolean(args.on);
+        db.prepare("UPDATE comments SET hearted = ? WHERE id = ?").run(want ? 1 : 0, c.id);
+        return sendJson(res, 200, want);
       }
 
       case "set_comments_mode": {
         if (!me) return sendRpcError(res, "not_signed_in", 401);
-        db.prepare("UPDATE videos SET comments_mode = ? WHERE id = ? AND owner_id = ?").run(args.mode ?? null, args.video_id, me.id);
-        return sendJson(res, 200, true);
+        const mode = args.mode === null || args.mode === undefined ? null : String(args.mode);
+        if (mode !== null && !["on", "off", "held"].includes(mode)) return sendRpcError(res, "bad_mode", 400);
+        const v = db.prepare("SELECT * FROM videos WHERE id = ? AND owner_id = ?").get(String(args.video_id ?? "").toLowerCase(), me.id);
+        if (!v) return sendRpcError(res, "not_found", 404);
+        db.prepare("UPDATE videos SET comments_mode = ? WHERE id = ?").run(mode, v.id);
+        const ch = db.prepare("SELECT comments_default FROM channels WHERE id = ?").get(v.channel_id);
+        return sendJson(res, 200, mode ?? ch?.comments_default ?? "on");
       }
 
       case "set_channel_comments_default": {
         if (!me) return sendRpcError(res, "not_signed_in", 401);
-        db.prepare("UPDATE channels SET comments_default = ? WHERE owner_id = ?").run(args.mode ?? "on", me.id);
-        return sendJson(res, 200, true);
+        const mode = String(args.mode ?? "");
+        if (!["on", "off", "held"].includes(mode)) return sendRpcError(res, "bad_mode", 400);
+        const info = db.prepare("UPDATE channels SET comments_default = ? WHERE owner_id = ?").run(mode, me.id);
+        if (!info.changes) return sendRpcError(res, "not_found", 404);
+        return sendJson(res, 200, mode);
       }
 
       case "subscribe":
@@ -2168,23 +2394,37 @@ if (h.get("access_token") && h.get("state")) {
 
       case "studio_comments": {
         if (!me) return sendJson(res, 200, []);
+        const lim = Math.min(Math.max(Number(args.lim ?? 50), 1), 50);
+        const ownerCh = db.prepare("SELECT comments_default FROM channels WHERE owner_id = ?").get(me.id);
         const rows = db
           .prepare(
-            "SELECT c.*, v.title AS video_title, v.thumbnail_url AS video_thumbnail_url, v.hls_key AS video_hls_key FROM comments c JOIN videos v ON v.id = c.video_id WHERE v.owner_id = ? AND c.deleted = 0 ORDER BY c.created_at DESC LIMIT 50",
+            "SELECT c.*, v.title AS video_title, v.owner_id AS video_owner_id FROM comments c JOIN videos v ON v.id = c.video_id WHERE v.owner_id = ? AND c.deleted = 0 ORDER BY c.created_at DESC LIMIT ?",
           )
-          .all(me.id);
+          .all(me.id, lim);
         return sendJson(
           res,
           200,
           rows.map((c) => {
+            const p = db.prepare("SELECT * FROM profiles WHERE id = ?").get(c.user_id);
             const ch = db.prepare("SELECT * FROM channels WHERE owner_id = ?").get(c.user_id);
             return {
-              ...c,
+              id: c.id,
+              video_id: c.video_id,
+              video_title: c.video_title,
+              parent_id: c.parent_id,
+              body: c.body,
+              like_count: c.like_count,
+              reply_count: c.reply_count,
               pinned: Boolean(c.pinned),
               hearted: Boolean(c.hearted),
-              author_handle: ch?.handle ?? "user",
-              author_name: ch?.name ?? "User",
-              author_avatar_url: ch?.avatar_url ?? null,
+              created_at: c.created_at,
+              edited_at: c.edited_at,
+              author_handle: ch?.handle ?? p?.username ?? "user",
+              author_name: ch?.name || p?.display_name || p?.username || "Kullanıcı",
+              author_avatar_url: cleanStorageUrl(ch?.avatar_url ?? p?.avatar_url ?? null),
+              author_verified: Boolean(ch?.verified),
+              by_owner: Boolean(c.user_id === c.video_owner_id),
+              channel_default: ownerCh?.comments_default ?? "on",
             };
           }),
         );

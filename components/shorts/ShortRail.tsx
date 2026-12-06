@@ -8,6 +8,7 @@ import { initialReaction, nextReaction, reduceReaction, viewReaction } from "@/l
 import { engagementErrorMessage, type Reaction } from "@/lib/engagement/rules";
 import type { ReactionResult } from "@/lib/engagement/types";
 import type { Short } from "@/lib/shorts/types";
+import { useComments } from "@/lib/store/comments";
 import { useSession } from "@/lib/store/session";
 import { useSubscriptions } from "@/lib/store/subscriptions";
 import { shortCount } from "@/lib/watch/format";
@@ -68,7 +69,9 @@ export function ShortRail({
   onShare: () => void;
 }) {
   const router = useRouter();
-  const signedIn = useSession((s) => s.user !== null);
+  const signedIn = useSession((s) => (s.loaded ? s.user !== null : short.reaction !== null));
+  const liveCommentCount = useComments((s) => (s.videoId === short.id ? s.thread.count : null));
+  const commentCount = liveCommentCount ?? short.comments;
   const showToast = useSubscriptions((s) => s.showToast);
   const [state, dispatch] = useReducer(reduceReaction, short, (s) =>
     initialReaction({ reaction: s.reaction, likes: s.likes, dislikes: null }),
@@ -89,8 +92,10 @@ export function ShortRail({
         });
         const body = (await res.json().catch(() => ({}))) as Partial<ReactionResult> & { error?: string };
         if (!res.ok || typeof body.likes !== "number") throw new Error(body.error ?? "failed");
+        busy.current = false;
         dispatch({ type: "settled", server: { reaction: body.reaction ?? null, likes: body.likes, dislikes: null } });
       } catch (err) {
+        busy.current = false;
         const code = err instanceof Error ? err.message : "failed";
         dispatch({ type: "failed", error: code });
         showToast(engagementErrorMessage(code));
@@ -134,10 +139,10 @@ export function ShortRail({
       </RailButton>
       <RailButton
         label={off ? "Yorumlar kapalı" : "Yorumlar"}
-        text={off ? "Kapalı" : shortCount(short.comments)}
+        text={off ? "Kapalı" : shortCount(commentCount)}
         on={commentsOpen}
         onClick={onComments}
-        data={{ "data-short-comments": String(short.comments) }}
+        data={{ "data-short-comments": String(commentCount) }}
       >
         <CommentIcon className="h-6 w-6" />
       </RailButton>

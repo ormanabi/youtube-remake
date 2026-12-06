@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { EmptyState } from "@/components/EmptyState";
 import { ArrowDropDownIcon, ArrowDropUpIcon } from "@/components/icons";
 import { ShareDialog } from "@/components/watch/ShareDialog";
 import { viewsLabel } from "@/lib/feed/format";
@@ -147,11 +148,11 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
 
   if (shorts.length === 0) {
     return (
-      <div className="flex h-[calc(100dvh-56px)] flex-col items-center justify-center px-6 text-center" data-shorts-feed="empty">
-        <h1 className="text-[20px] font-normal text-text">No Shorts yet</h1>
-        <p className="mt-2 max-w-[420px] text-[14px] leading-5 text-text-2">
-          Vertical videos of a minute or less show up here once they are processed. Upload one from a phone.
-        </p>
+      <div data-shorts-feed="empty">
+        <EmptyState
+          title="Henüz Shorts videosu yok"
+          hint="60 saniye veya daha kısa dikey videolar yüklendiğinde burada görünür."
+        />
       </div>
     );
   }
@@ -199,14 +200,14 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
           </section>
         ))}
         <section data-index={shorts.length} className="flex h-full snap-start items-center justify-center px-6 text-center" data-shorts-end>
-          <p className="text-[14px] text-text-2">{next ? "Loading more Shorts" : "You're all caught up. That's every Short for now."}</p>
+          <p className="text-[14px] text-text-2">{next ? "Daha fazla Shorts yükleniyor..." : "Şimdilik tüm Shorts videolarını izlediniz."}</p>
         </section>
       </div>
 
       <div className="absolute right-6 top-1/2 hidden -translate-y-1/2 flex-col gap-4 tab:flex" style={comments ? { right: 460 } : undefined}>
         <button
           type="button"
-          aria-label="Previous Short"
+          aria-label="Önceki Short"
           data-shorts-prev
           disabled={active === 0}
           onClick={() => go(active - 1)}
@@ -216,7 +217,7 @@ export function ShortsFeed({ start, initial }: { start: Short | null; initial: S
         </button>
         <button
           type="button"
-          aria-label="Next Short"
+          aria-label="Sonraki Short"
           data-shorts-next
           disabled={active >= shorts.length - 1 && !next}
           onClick={() => go(active + 1)}

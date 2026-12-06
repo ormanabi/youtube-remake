@@ -48,7 +48,7 @@ export function CommentBody({ text }: { text: string }) {
           onClick={() => setOpen(!open)}
           className="mt-1 text-[14px] font-medium leading-5 text-text-2 hover:text-text"
         >
-          {open ? "Show less" : "Read more"}
+          {open ? "Daha az göster" : "Devamını oku"}
         </button>
       )}
     </div>

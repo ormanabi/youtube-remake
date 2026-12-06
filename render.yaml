@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: lahmacuntube
+    runtime: docker
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GATEWAY_PORT
+        value: "3400"
+      - key: NEXT_PORT
+        value: "3401"

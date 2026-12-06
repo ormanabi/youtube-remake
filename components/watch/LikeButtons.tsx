@@ -93,11 +93,13 @@ export function LikeButtons({ videoId, engagement }: { videoId: string; engageme
         });
         const body = (await res.json().catch(() => ({}))) as Partial<ReactionResult> & { error?: string };
         if (!res.ok || typeof body.likes !== "number") throw new Error(body.error ?? "failed");
+        busy.current = false;
         dispatch({
           type: "settled",
           server: { reaction: body.reaction ?? null, likes: body.likes, dislikes: body.dislikes ?? null },
         });
       } catch (err) {
+        busy.current = false;
         const code = err instanceof Error ? err.message : "failed";
         dispatch({ type: "failed", error: code });
         showToast(engagementErrorMessage(code));

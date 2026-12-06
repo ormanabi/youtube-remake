@@ -98,6 +98,7 @@ export type CommentsInitial = {
   mode: CommentsMode;
   isOwner: boolean;
   signedIn: boolean;
+  viewer?: CommentAuthor | null;
   sort: CommentSort;
   page: CommentsPage;
   /** The newest top level comment's cursor, for the "new comments" poll. */

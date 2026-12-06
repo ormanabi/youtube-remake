@@ -12,17 +12,16 @@ async function CommentsGate() {
     case "off":
       return (
         <div data-studio-comments-state="off">
-          <ChannelMessage state="off" title="Comments aren't on yet">
-            Comments are switched off right now. Check back soon.
+          <ChannelMessage state="off" title="Yorumlar henüz açık değil">
+            Yorumlar şu an kapalı.
           </ChannelMessage>
         </div>
       );
     case "no-db":
       return (
         <div data-studio-comments-state="no-db">
-          <ChannelMessage state="no-db" title="database not connected">
-            Add the publishable key to <code>.env.local</code> (see <code>.env.example</code>) and restart to see the
-            comments on your videos.
+          <ChannelMessage state="no-db" title="Veritabanı bağlı değil">
+            Videolarınızdaki yorumları görmek için veritabanı bağlantısını etkinleştirin.
           </ChannelMessage>
         </div>
       );
@@ -31,8 +30,8 @@ async function CommentsGate() {
     case "not-set-up":
       return (
         <div data-studio-comments-state="not-set-up">
-          <ChannelMessage state="not-set-up" title="Comments aren't set up yet">
-            Run <code>supabase/migrations/012_comments.sql</code> in the Supabase SQL editor, then reload.
+          <ChannelMessage state="not-set-up" title="Yorumlar henüz kurulmadı">
+            Yorum tablosunu oluşturup sayfayı yenileyin.
           </ChannelMessage>
         </div>
       );

@@ -97,6 +97,15 @@ function startTunnelLoop() {
           writeFileSync(join(root, "LIVE_URL.txt"), currentPublicUrl + "\n");
           writeFileSync(join(root, "online-url.txt"), currentPublicUrl + "\n");
           log(`PUBLIC ONLINE URL: ${currentPublicUrl}`);
+          // Sync latest public media & active tunnel URL to GitHub Release CDN in background
+          try {
+            const syncProc = spawn(process.execPath, [join(root, "scripts", "sync-github-cloud.mjs"), "--quiet"], {
+              cwd: root,
+              stdio: "ignore",
+              windowsHide: true,
+            });
+            syncProc.unref();
+          } catch {}
           if (!resolvedOnce) {
             resolvedOnce = true;
             if (fallbackTimer) clearTimeout(fallbackTimer);

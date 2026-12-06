@@ -47,8 +47,30 @@ type CommentsState = {
 
 const empty: ThreadState = { count: 0, top: [], next: null, held: [], since: null, replies: {} };
 
+const TR_COMMENT_ERRORS: Record<string, string> = {
+  not_signed_in: "Yorum yapmak için giriş yapın.",
+  not_onboarded: "Yorum yapmak için kaydınızı tamamlayın.",
+  comments_off: "Yorumlar şu an kapalı.",
+  comments_disabled: "Bu videoda yorumlar kapatılmış.",
+  comments_held: "Yorumlar video sahibi tarafından inceleniyor.",
+  not_found: "Bu yorum artık mevcut değil.",
+  not_allowed: "Bu yorum üzerinde bu işlemi yapamazsınız.",
+  bad_body: "Önce bir yorum yazın.",
+  body_too_long: "Yorum en fazla 2.000 karakter olabilir.",
+  bad_parent: "Yanıtlamak istediğiniz yorum artık mevcut değil.",
+  rate_limited_minute: "Dakikada en fazla 10 yorum gönderebilirsiniz. Biraz bekleyip tekrar deneyin.",
+  rate_limited_day: "Bugünlük yorum sınırına ulaştınız.",
+  rate_limited_new: "Yeni hesaplar dakikada en fazla 3 yorum gönderebilir.",
+  rate_limited: "Çok hızlı işlem yapıyorsunuz. Birkaç saniye bekleyin.",
+  blocked_words: "Yorumunuz izin verilmeyen bir ifade içeriyor.",
+  too_many_links: "Yorumlarda en fazla 5 bağlantı bulunabilir.",
+  suspended: "Kanalınız askıya alındığı için yorum yapamazsınız.",
+  banned: "Bu hesap engellenmiş.",
+  no_db: "Veritabanı bağlantısı yok.",
+};
+
 function toast(code: string) {
-  useSubscriptions.getState().showToast(commentsErrorMessage(code));
+  useSubscriptions.getState().showToast(TR_COMMENT_ERRORS[code] ?? (commentsErrorMessage(code) === "Something went wrong. Try again." ? "Bir hata oluştu. Tekrar deneyin." : commentsErrorMessage(code)));
 }
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
@@ -62,6 +84,8 @@ const json = (method: string, body: unknown): RequestInit => ({ method, body: JS
 const codeOf = (err: unknown) => (err instanceof Error ? err.message : "failed");
 
 let tempCounter = 0;
+const likeInFlight = new Map<string, boolean>();
+const likeDesired = new Map<string, boolean>();
 
 export const useComments = create<CommentsState>((set, get) => {
   /** Change the thread only if the section still shows the same video. */
@@ -205,7 +229,7 @@ export const useComments = create<CommentsState>((set, get) => {
       try {
         await call("/api/comments", json("DELETE", { id }));
         update(videoId, (t) => removeComment(t, id));
-        useSubscriptions.getState().showToast("Comment deleted");
+        useSubscriptions.getState().showToast("Yorum silindi");
       } catch (err) {
         toast(codeOf(err));
       }
@@ -216,14 +240,31 @@ export const useComments = create<CommentsState>((set, get) => {
       const c = findComment(thread, id);
       if (!c || c.pending || c.deleted) return;
       const on = !c.liked;
-      const flip = (x: Comment) => ({ ...x, liked: on, likes: Math.max(0, x.likes + (on ? 1 : -1)) });
+      likeDesired.set(id, on);
+      const flip = (x: Comment) => {
+        if (x.liked === on) return x;
+        return { ...x, liked: on, likes: Math.max(0, x.likes + (on ? 1 : -1)) };
+      };
       update(videoId, (t) => patchComment(t, id, flip));
+      if (likeInFlight.get(id)) return;
+      likeInFlight.set(id, true);
+      const originalLiked = c.liked;
+      const originalLikes = c.likes;
       try {
-        const r = await call<{ liked: boolean; likes: number }>("/api/comments/like", json("POST", { id, on }));
-        update(videoId, (t) => patchComment(t, id, (x) => ({ ...x, liked: r.liked, likes: r.likes })));
+        while (likeDesired.has(id)) {
+          const want = likeDesired.get(id)!;
+          likeDesired.delete(id);
+          const r = await call<{ liked: boolean; likes: number }>("/api/comments/like", json("POST", { id, on: want }));
+          if (!likeDesired.has(id)) {
+            update(videoId, (t) => patchComment(t, id, (x) => ({ ...x, liked: r.liked, likes: r.likes })));
+          }
+        }
       } catch (err) {
-        update(videoId, (t) => patchComment(t, id, (x) => ({ ...x, liked: c.liked, likes: c.likes })));
+        likeDesired.delete(id);
+        update(videoId, (t) => patchComment(t, id, (x) => ({ ...x, liked: originalLiked, likes: originalLikes })));
         toast(codeOf(err));
+      } finally {
+        likeInFlight.delete(id);
       }
     },
 
@@ -237,7 +278,7 @@ export const useComments = create<CommentsState>((set, get) => {
       update(videoId, apply);
       try {
         await call("/api/comments/moderate", json("POST", { id, action }));
-        if (action === "pin") useSubscriptions.getState().showToast("Comment pinned");
+        if (action === "pin") useSubscriptions.getState().showToast("Yorum sabitlendi");
       } catch (err) {
         update(videoId, () => before);
         toast(codeOf(err));

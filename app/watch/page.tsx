@@ -94,7 +94,7 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
       return (
         <MessageLayout
           state="missing"
-          box={<PlayerMessage title="Video unavailable">This video is private, or the link is wrong.</PlayerMessage>}
+          box={<PlayerMessage title="Video kullanılamıyor">Bu video gizli olabilir veya bağlantı hatalı.</PlayerMessage>}
         />
       );
     case "processing":
@@ -103,8 +103,8 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
           state="processing"
           title={state.title}
           box={
-            <PlayerMessage title="This video is being processed" spinner>
-              Check back in a few minutes.
+            <PlayerMessage title="Bu video işleniyor" spinner>
+              Birkaç dakika sonra tekrar kontrol edin.
             </PlayerMessage>
           }
         />
@@ -113,14 +113,14 @@ async function Watch({ searchParams }: { searchParams: PageProps<"/watch">["sear
       const { video, live, processingOn } = state;
       const failed = live.status === "failed";
       const box = failed ? (
-        <PlayerMessage title="This upload failed">Only you see this. Upload the file again from /upload.</PlayerMessage>
+        <PlayerMessage title="Yükleme başarısız oldu">Bunu yalnızca siz görüyorsunuz. /upload sayfasından tekrar yükleyin.</PlayerMessage>
       ) : processingOn ? (
         <div className="grid h-full w-full place-items-center bg-black text-center">
           <WatchProcessing video={live} />
         </div>
       ) : (
-        <PlayerMessage title="Processing" spinner>
-          Only you see this. Check back in a few minutes.
+        <PlayerMessage title="İşleniyor" spinner>
+          Bunu yalnızca siz görüyorsunuz. Birkaç dakika sonra tekrar kontrol edin.
         </PlayerMessage>
       );
       return (

@@ -86,6 +86,14 @@ export async function commentsFor(videoId: string): Promise<CommentsInitial | nu
   const info = (Array.isArray(data) ? data[0] : null) as { comment_count: number | string; mode: string; is_owner: boolean } | null;
   if (!info) return null;
   const mode = toMode(info.mode);
+  const currentUser = userId ? await getCurrentUser() : null;
+  const viewer = currentUser
+    ? {
+        handle: currentUser.channelHandle ?? currentUser.username,
+        name: currentUser.displayName,
+        avatarUrl: currentUser.avatarUrl,
+      }
+    : null;
   const [page, since] =
     mode === "off" ? [{ comments: [], next: null }, null] : await Promise.all([topPage(supabase, videoId, "top", null), sinceNow(supabase, videoId)]);
   return {
@@ -93,6 +101,7 @@ export async function commentsFor(videoId: string): Promise<CommentsInitial | nu
     mode,
     isOwner: info.is_owner === true,
     signedIn: userId !== null,
+    viewer,
     sort: "top",
     page: "error" in page ? { comments: [], next: null } : page,
     since,

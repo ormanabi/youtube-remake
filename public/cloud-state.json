@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "syncedAt": "2026-12-06T09:14:15.024Z",
+  "channels": [
+    {
+      "id": "065ee34e-102d-4e71-94f5-3d21908d2b4c",
+      "handle": "gekdake",
+      "name": "Gekdake",
+      "description": "",
+      "avatarUrl": "https://github.com/ormanabi/youtube-remake/releases/download/media-cdn/avatar-065ee34e-102d-4e71-94f5-3d21908d2b4c.webp",
+      "bannerUrl": null,
+      "verified": true,
+      "isAdmin": true,
+      "subscriberCount": 1,
+      "videoCount": 0,
+      "createdAt": "2026-12-05T08:19:06.597Z"
+    },
+    {
+      "id": "4f383e05-9bfb-4c2b-8648-8db5fa50cb5a",
+      "handle": "gekky",
+      "name": "gekky",
+      "description": "",
+      "avatarUrl": null,
+      "bannerUrl": null,
+      "verified": false,
+      "isAdmin": false,
+      "subscriberCount": 0,
+      "videoCount": 0,
+      "createdAt": "2026-12-05T19:48:58.953Z"
+    },
+    {
+      "id": "62967ba0-7ffc-4d9c-a629-ee8c1cb3f5c5",
+      "handle": "saddd",
+      "name": "saddd",
+      "description": "",
+      "avatarUrl": null,
+      "bannerUrl": null,
+      "verified": false,
+      "isAdmin": false,
+      "subscriberCount": 0,
+      "videoCount": 1,
+      "createdAt": "2026-12-05T20:12:59.332Z"
+    }
+  ],
+  "videos": [
+    {
+      "id": "7f489081-c4d6-44fd-b5de-99117dc9523d",
+      "channelId": "62967ba0-7ffc-4d9c-a629-ee8c1cb3f5c5",
+      "channelHandle": "saddd",
+      "channelName": "saddd",
+      "channelAvatarUrl": null,
+      "channelVerified": false,
+      "title": "2026-11-17 00-20-51",
+      "description": "",
+      "durationS": 659.7,
+      "width": 1920,
+      "height": 1080,
+      "views": 1,
+      "likes": 1,
+      "dislikes": 0,
+      "commentCount": 2,
+      "commentsMode": "on",
+      "isShort": false,
+      "publishedAt": "2026-12-05T20:13:53.813Z",
+      "thumbnailUrl": "https://github.com/ormanabi/youtube-remake/releases/download/media-cdn/thumb-7f489081-c4d6-44fd-b5de-99117dc9523d.webp",
+      "videoUrl": "https://github.com/ormanabi/youtube-remake/releases/download/media-cdn/video-7f489081-c4d6-44fd-b5de-99117dc9523d.mp4"
+    }
+  ],
+  "comments": [
+    {
+      "id": "1bff0517-1d90-47b5-a692-6e8b4556046f",
+      "videoId": "7f489081-c4d6-44fd-b5de-99117dc9523d",
+      "parentId": null,
+      "replyToHandle": null,
+      "body": "merhaba",
+      "likes": 1,
+      "replyCount": 1,
+      "pinned": false,
+      "hearted": false,
+      "createdAt": "2026-12-05T20:14:20.472Z",
+      "editedAt": "2026-12-05T20:14:44.804Z",
+      "byOwner": true,
+      "author": {
+        "handle": "saddd",
+        "name": "saddd",
+        "avatarUrl": null,
+        "verified": false
+      }
+    },
+    {
+      "id": "5916b866-3e07-4308-9134-7d82d853d64d",
+      "videoId": "7f489081-c4d6-44fd-b5de-99117dc9523d",
+      "parentId": "1bff0517-1d90-47b5-a692-6e8b4556046f",
+      "replyToHandle": null,
+      "body": "abi lütfen",
+      "likes": 0,
+      "replyCount": 0,
+      "pinned": false,
+      "hearted": false,
+      "createdAt": "2026-12-05T20:14:33.676Z",
+      "editedAt": null,
+      "byOwner": true,
+      "author": {
+        "handle": "saddd",
+        "name": "saddd",
+        "avatarUrl": null,
+        "verified": false
+      }
+    }
+  ],
+  "communityPosts": []
+}

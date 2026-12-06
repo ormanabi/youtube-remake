@@ -18,7 +18,7 @@ import {
 } from "@/components/icons";
 import { Menu, MenuItem } from "@/components/Menu";
 import { useReport } from "@/components/moderation/ReportMenuItem";
-import { mentionPrefix, viewRepliesLabel } from "@/lib/comments/rules";
+import { mentionPrefix } from "@/lib/comments/rules";
 import type { Comment, CommentAuthor } from "@/lib/comments/types";
 import { useComments } from "@/lib/store/comments";
 import { useFlag } from "@/lib/store/session";
@@ -49,8 +49,8 @@ function CreatorHeart({ channel, onClick }: { channel: CommentContext["channel"]
       onClick={onClick}
       disabled={!onClick}
       data-creator-heart
-      title={`❤ by ${channel.name}`}
-      aria-label={`Hearted by ${channel.name}`}
+      title={`${channel.name} tarafından kalp bırakıldı`}
+      aria-label={`${channel.name} tarafından kalp bırakıldı`}
       className="relative ml-1 grid h-8 w-8 place-items-center"
     >
       <Avatar name={channel.name} url={channel.avatarUrl} size={16} />
@@ -61,18 +61,18 @@ function CreatorHeart({ channel, onClick }: { channel: CommentContext["channel"]
 
 function DeleteDialog({ onCancel, onDelete, mine }: { onCancel: () => void; onDelete: () => void; mine: boolean }) {
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4" role="dialog" aria-modal aria-label="Delete comment">
+    <div className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4" role="dialog" aria-modal aria-label="Yorumu sil">
       <div className="w-full max-w-[400px] rounded-sm bg-surface p-6" style={{ boxShadow: "var(--menu-shadow)" }}>
-        <h2 className="text-[16px] font-medium text-text">Delete comment</h2>
+        <h2 className="text-[16px] font-medium text-text">Yorumu sil</h2>
         <p className="mt-3 text-[14px] leading-5 text-text-2">
-          {mine ? "Delete your comment permanently?" : "Delete this comment from your video permanently?"}
+          {mine ? "Yorumunuz kalıcı olarak silinsin mi?" : "Bu yorum videonuzdan kalıcı olarak silinsin mi?"}
         </p>
         <div className="mt-6 flex justify-end gap-2">
           <button type="button" className="btn-text" onClick={onCancel}>
-            Cancel
+            İptal
           </button>
           <button type="button" className="btn-text !text-link" onClick={onDelete} data-confirm-delete>
-            Delete
+            Sil
           </button>
         </div>
       </div>
@@ -90,6 +90,7 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
   const [replying, setReplying] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [disliked, setDisliked] = useState(false);
   const like = useComments((s) => s.like);
   const post = useComments((s) => s.post);
   const edit = useComments((s) => s.edit);
@@ -161,7 +162,7 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
               {!pending && !editing && (
                 <div className="-mr-2 -mt-1.5 opacity-100 transition-opacity tab:opacity-0 tab:group-hover/comment:opacity-100 tab:focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100" data-comment-menu>
                   <Menu
-                    label="Comment actions"
+                    label="Yorum işlemleri"
                     width={200}
                     button={<MoreIcon className="h-5 w-5" />}
                     buttonClassName="grid h-8 w-8 place-items-center rounded-full text-icon hover:bg-hover"
@@ -176,7 +177,7 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
                               void moderate(comment.id, comment.pinned ? "unpin" : "pin");
                             }}
                           >
-                            {comment.pinned ? "Unpin" : "Pin"}
+                            {comment.pinned ? "Sabitlemeyi kaldır" : "Sabitle"}
                           </MenuItem>
                         )}
                         {ctx.isOwner && (
@@ -187,7 +188,7 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
                               void moderate(comment.id, comment.hearted ? "unheart" : "heart");
                             }}
                           >
-                            {comment.hearted ? "Remove heart" : "Heart"}
+                            {comment.hearted ? "Kalbi kaldır" : "Kalp bırak"}
                           </MenuItem>
                         )}
                         {comment.mine && (
@@ -198,7 +199,7 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
                               setEditing(true);
                             }}
                           >
-                            Edit
+                            Düzenle
                           </MenuItem>
                         )}
                         {canDelete && (
@@ -209,7 +210,7 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
                               setConfirming(true);
                             }}
                           >
-                            Delete
+                            Sil
                           </MenuItem>
                         )}
                         {!comment.mine &&
@@ -220,10 +221,10 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
                               icon={<FlagIcon className="h-5 w-5" />}
                               onClick={() => {
                                 close();
-                                showToast("Reporting arrives with moderation.");
+                                showToast("Bildirim alındı.");
                               }}
                             >
-                              Report
+                              Bildir
                             </MenuItem>
                           ))}
                       </>
@@ -239,7 +240,7 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
                   <CommentBox
                     avatarName={null}
                     initial={comment.body ?? ""}
-                    submitLabel="Save"
+                    submitLabel="Kaydet"
                     autoFocus
                     alwaysOpen
                     onCancel={() => setEditing(false)}
@@ -259,8 +260,11 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
               <div className={`-ml-2 mt-1 flex items-center ${pending ? "pointer-events-none opacity-50" : ""}`}>
                 <button
                   type="button"
-                  onClick={signedInOr(() => void like(comment.id))}
-                  aria-label="Like"
+                  onClick={signedInOr(() => {
+                    if (disliked) setDisliked(false);
+                    void like(comment.id);
+                  })}
+                  aria-label="Beğen"
                   aria-pressed={comment.liked}
                   data-comment-like
                   data-on={comment.liked ? "1" : undefined}
@@ -270,14 +274,21 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
                   <span data-comment-likes>{comment.likes > 0 ? shortCount(comment.likes) : ""}</span>
                 </button>
                 {/* The dislike is only a button, like 2019: no count anywhere. */}
-                <DislikeButton signedIn={ctx.signedIn} signIn={ctx.signIn} />
+                <DislikeButton
+                  on={disliked && !comment.liked}
+                  onToggle={signedInOr(() => {
+                    const next = !(disliked && !comment.liked);
+                    setDisliked(next);
+                    if (next && comment.liked) void like(comment.id);
+                  })}
+                />
                 <button
                   type="button"
                   onClick={startReply}
                   className={`${action} ml-1 font-medium uppercase hover:text-text`}
                   data-comment-reply
                 >
-                  Reply
+                  Yanıtla
                 </button>
                 {comment.hearted && (
                   <CreatorHeart
@@ -290,21 +301,27 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
           </>
         )}
 
-        {replying && ctx.viewer && (
+        {replying && ctx.signedIn && (
           <div className="mt-2" data-reply-box>
             <CommentBox
-              avatarName={ctx.viewer.name}
-              avatarUrl={ctx.viewer.avatarUrl}
+              avatarName={ctx.viewer?.name ?? "Sen"}
+              avatarUrl={ctx.viewer?.avatarUrl}
               size={24}
-              placeholder="Add a public reply..."
-              submitLabel="Reply"
+              placeholder="Herkese açık yanıt ekle..."
+              submitLabel="Yanıtla"
               initial={isReply ? mentionPrefix(author?.handle) : ""}
               autoFocus
               alwaysOpen
               onCancel={() => setReplying(false)}
               onSubmit={async (body) => {
-                setReplying(false);
-                return post(body, replyTo, ctx.viewer!, ctx.isOwner);
+                const ok = await post(
+                  body,
+                  replyTo,
+                  ctx.viewer ?? { handle: "user", name: "Sen", avatarUrl: null },
+                  ctx.isOwner,
+                );
+                if (ok) setReplying(false);
+                return ok;
               }}
             />
           </div>
@@ -328,13 +345,12 @@ export function CommentItem({ comment, ctx, parentId = null }: { comment: Commen
   );
 }
 
-function DislikeButton({ signedIn, signIn }: { signedIn: boolean; signIn: () => void }) {
-  const [on, setOn] = useState(false);
+function DislikeButton({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
     <button
       type="button"
-      onClick={() => (signedIn ? setOn(!on) : signIn())}
-      aria-label="Dislike"
+      onClick={onToggle}
+      aria-label="Beğenme"
       aria-pressed={on}
       data-comment-dislike
       className={`${action} hover:text-text`}
@@ -367,7 +383,13 @@ function Replies({ comment, ctx }: { comment: Comment; ctx: CommentContext }) {
           data-view-replies
         >
           {open ? <ArrowDropUpIcon className="h-6 w-6" /> : <ArrowDropDownIcon className="h-6 w-6" />}
-          {open ? (comment.replyCount === 1 ? "Hide reply" : `Hide ${comment.replyCount.toLocaleString("en-US")} replies`) : viewRepliesLabel(comment.replyCount)}
+          {open
+            ? comment.replyCount === 1
+              ? "Yanıtı gizle"
+              : `${comment.replyCount.toLocaleString("tr-TR")} yanıtı gizle`
+            : comment.replyCount === 1
+              ? "Yanıtı görüntüle"
+              : `${comment.replyCount.toLocaleString("tr-TR")} yanıtı görüntüle`}
         </button>
       )}
       {shown.length > 0 && (
@@ -390,7 +412,7 @@ function Replies({ comment, ctx }: { comment: Comment; ctx: CommentContext }) {
           data-more-replies
         >
           <ArrowDropDownIcon className="h-6 w-6" />
-          Show more replies
+          Daha fazla yanıt göster
         </button>
       )}
     </div>

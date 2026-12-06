@@ -39,6 +39,20 @@ export function ShortPlayer({
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [holding2x, setHolding2x] = useState(false);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suppressTapRef = useRef(false);
+
+  const stopHold2x = () => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setHolding2x((was) => {
+      if (was && videoRef.current) videoRef.current.playbackRate = 1;
+      return false;
+    });
+  };
 
   useWatchPings(short.id, videoRef, pings && active, { short: true });
 
@@ -125,12 +139,51 @@ export function ShortPlayer({
       />
       <button
         type="button"
-        onClick={tap}
-        aria-label={muted ? "Turn the sound on" : paused ? "Play" : "Pause"}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          suppressTapRef.current = false;
+          if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+          holdTimerRef.current = setTimeout(() => {
+            holdTimerRef.current = null;
+            suppressTapRef.current = true;
+            const v = videoRef.current;
+            if (v) {
+              v.playbackRate = 2;
+              if (v.paused) void v.play().catch(() => {});
+              setHolding2x(true);
+            }
+          }, 220);
+        }}
+        onPointerUp={stopHold2x}
+        onPointerCancel={() => {
+          suppressTapRef.current = false;
+          stopHold2x();
+        }}
+        onPointerLeave={() => {
+          suppressTapRef.current = false;
+          stopHold2x();
+        }}
+        onContextMenu={(e) => {
+          if (holding2x || holdTimerRef.current) e.preventDefault();
+        }}
+        onClick={() => {
+          if (suppressTapRef.current) {
+            suppressTapRef.current = false;
+            return;
+          }
+          tap();
+        }}
+        aria-label={muted ? "Sesi aç" : paused ? "Oynat" : "Duraklat"}
         data-short-tap
         className="absolute inset-0 cursor-pointer"
       >
-        {active && paused && !failed && (
+        {holding2x && (
+          <span className="pointer-events-none absolute left-1/2 top-4 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/75 px-3.5 py-1.5 text-[13px] font-medium text-white shadow-md">
+            <span>2x hızda</span>
+            <span className="tracking-[-2px]">▸▸</span>
+          </span>
+        )}
+        {active && paused && !failed && !holding2x && (
           <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/50">
             <PlayIcon className="h-10 w-10 text-white" />
           </span>
@@ -142,11 +195,11 @@ export function ShortPlayer({
           className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-sm bg-black/60 px-2 py-1 text-[12px] font-medium uppercase tracking-[0.3px] text-white"
         >
           <VolumeOffIcon className="h-4 w-4" />
-          Tap to unmute
+          Sesi açmak için dokunun
         </span>
       )}
       {failed && (
-        <p className="absolute inset-x-4 top-1/2 -translate-y-1/2 text-center text-[14px] text-white">This Short can&apos;t play right now.</p>
+        <p className="absolute inset-x-4 top-1/2 -translate-y-1/2 text-center text-[14px] text-white">Bu Short şu anda oynatılamıyor.</p>
       )}
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-white/30">
         <div className="h-full bg-[var(--mark)]" style={{ width: `${Math.round(progress * 1000) / 10}%` }} />

@@ -127,6 +127,11 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
   const [cues, setCues] = useState<SpriteCue[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [resumed, setResumed] = useState(false);
+  const [holding2x, setHolding2x] = useState(false);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdRestoreRateRef = useRef<number>(1);
+  const suppressNextClickRef = useRef(false);
+  const spaceDownRef = useRef(false);
   // A short note after a key press (volume, mute, subtitles), also read out by screen readers.
   const [note, setNote] = useState<string | null>(null);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -464,11 +469,55 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
     [duration, embed, flash, seekTo, toggleCaptions, toggleFullscreen, togglePip, togglePlay, toggleTheater],
   );
 
-  // Keyboard shortcuts, page wide like YouTube, but never while typing or in a dialog.
+  const startHold2x = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || !src) return;
+    holdRestoreRateRef.current = video.playbackRate === 2 ? rate : video.playbackRate;
+    video.playbackRate = 2;
+    if (video.paused && !video.ended) video.play().catch(() => {});
+    setHolding2x(true);
+  }, [src, rate]);
+
+  const stopHold2x = useCallback(() => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setHolding2x((was) => {
+      if (was && videoRef.current) {
+        videoRef.current.playbackRate = holdRestoreRateRef.current || 1;
+      }
+      return false;
+    });
+  }, []);
+
+  useEffect(() => () => {
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+  }, []);
+
+  // Keyboard shortcuts, page wide like YouTube, plus Spacebar hold for 2x speed.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest?.('[role="dialog"]')) return;
+      if (
+        e.key === " " &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !target?.isContentEditable &&
+        !/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/i.test(target?.tagName ?? "")
+      ) {
+        e.preventDefault();
+        if (!spaceDownRef.current) {
+          spaceDownRef.current = true;
+          holdTimerRef.current = setTimeout(() => {
+            holdTimerRef.current = null;
+            startHold2x();
+          }, 220);
+        }
+        return;
+      }
       const action = keyAction({
         key: e.key,
         ctrlKey: e.ctrlKey,
@@ -482,9 +531,28 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
       run(action);
       poke();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [run, poke]);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key !== " " || !spaceDownRef.current) return;
+      e.preventDefault();
+      spaceDownRef.current = false;
+      if (holdTimerRef.current) {
+        clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+        togglePlay();
+        poke();
+      } else {
+        stopHold2x();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", stopHold2x);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", stopHold2x);
+    };
+  }, [run, poke, startHold2x, stopHold2x, togglePlay]);
 
   // Close the settings menu on a click anywhere else.
   useEffect(() => {
@@ -590,7 +658,36 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
         preload="metadata"
         className="absolute inset-0 h-full w-full object-contain"
         style={chosen === 108 ? { filter: "contrast(1.03) saturate(1.04)" } : undefined}
-        onClick={() => (menu ? setMenu(null) : togglePlay())}
+        onPointerDown={(e) => {
+          if (e.button !== 0 || menu) return;
+          suppressNextClickRef.current = false;
+          if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+          holdTimerRef.current = setTimeout(() => {
+            holdTimerRef.current = null;
+            suppressNextClickRef.current = true;
+            startHold2x();
+          }, 220);
+        }}
+        onPointerUp={() => stopHold2x()}
+        onPointerCancel={() => {
+          suppressNextClickRef.current = false;
+          stopHold2x();
+        }}
+        onPointerLeave={() => {
+          suppressNextClickRef.current = false;
+          stopHold2x();
+        }}
+        onContextMenu={(e) => {
+          if (holding2x || holdTimerRef.current) e.preventDefault();
+        }}
+        onClick={() => {
+          if (suppressNextClickRef.current) {
+            suppressNextClickRef.current = false;
+            return;
+          }
+          if (menu) setMenu(null);
+          else togglePlay();
+        }}
         onDoubleClick={toggleFullscreen}
         onPlay={() => {
           setPlaying(true);
@@ -635,8 +732,20 @@ export function Player({ videoId, src, poster, spriteVtt, durationS, startAt, en
           setMuted(e.currentTarget.muted);
           saveVolume(e.currentTarget.volume, e.currentTarget.muted);
         }}
-        onRateChange={(e) => setRate(e.currentTarget.playbackRate)}
+        onRateChange={(e) => {
+          if (!holding2x) setRate(e.currentTarget.playbackRate);
+        }}
       />
+
+      {holding2x && !error && (
+        <div
+          data-holding-2x
+          className="pointer-events-none absolute left-1/2 top-4 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/75 px-3.5 py-1.5 text-[13px] font-medium text-white shadow-md backdrop-blur-xs"
+        >
+          <span>2x hızda</span>
+          <span className="tracking-[-2px]">▸▸</span>
+        </div>
+      )}
 
       {!src && !error && (
         <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 to-transparent p-4 text-[13px] text-[#eeeeee]">

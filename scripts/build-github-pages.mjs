@@ -128,6 +128,35 @@ a { color: inherit; text-decoration: none; }
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
 }
+@keyframes ytFastPulse {
+  0%, 100% { opacity: 0.45; transform: translateX(0); }
+  50% { opacity: 1; transform: translateX(2px); }
+}
+.ytp-hold-2x {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  background: rgba(12, 12, 12, 0.8);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 24;
+  pointer-events: none;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+  animation: ytMenuIn 120ms ease;
+}
+.ytp-hold-2x .ff-arrows {
+  display: inline-block;
+  letter-spacing: -2px;
+  animation: ytFastPulse 620ms ease-in-out infinite;
+}
 @keyframes ytSpin {
   to { transform: rotate(360deg); }
 }
@@ -1644,7 +1673,16 @@ const appJs = `
     if (BASE && p.startsWith(BASE)) p = p.slice(BASE.length) || "/";
     const q = new URLSearchParams(location.search);
     if (q.get("p")) p = q.get("p");
+    while (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
     return { path: p, query: q };
+  }
+
+  function isWatchRoute(path, query) {
+    return path === "/watch" || (Boolean(query.get("v")) && !path.startsWith("/shorts"));
+  }
+
+  function isShortsRoute(path) {
+    return path === "/shorts" || path.startsWith("/shorts/");
   }
 
   function canManageVideo(v) {
@@ -1887,6 +1925,7 @@ const appJs = `
           '<source src="' + esc(v.videoUrl) + '" type="video/mp4">' +
         '</video>' +
         '<div id="ytp-spinner" class="ytp-spinner" style="display:none"></div>' +
+        '<div id="ytp-hold2x-host"></div>' +
         '<div id="ytp-bezel-host"></div>' +
         '<div id="ytp-note-host"></div>' +
         '<div id="ytp-nerds" class="ytp-nerds" style="display:none"></div>' +
@@ -1937,6 +1976,7 @@ const appJs = `
     const bar = host.querySelector("#ytp-bar");
     const chrome = host.querySelector("#ytp-chrome");
     const spinner = host.querySelector("#ytp-spinner");
+    const hold2xHost = host.querySelector("#ytp-hold2x-host");
     const bezelHost = host.querySelector("#ytp-bezel-host");
     const noteHost = host.querySelector("#ytp-note-host");
     const menuHost = host.querySelector("#ytp-menu-host");
@@ -2116,7 +2156,52 @@ const appJs = `
       }
     });
 
+    let holdTimer = null;
+    let holding2x = false;
+    let suppressClick = false;
+
+    function startHold2x() {
+      if (holding2x) return;
+      holding2x = true;
+      vid.playbackRate = 2;
+      if (vid.paused && !vid.ended) vid.play().catch(() => {});
+      hold2xHost.innerHTML = '<div class="ytp-hold-2x"><span>2x hızda</span><span class="ff-arrows">▸▸</span></div>';
+    }
+
+    function stopHold2x() {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+      if (holding2x) {
+        holding2x = false;
+        vid.playbackRate = currentRate;
+        hold2xHost.innerHTML = "";
+      }
+    }
+
+    host._startHold2x = startHold2x;
+    host._stopHold2x = stopHold2x;
+    host._isHolding2x = () => holding2x;
+
+    vid.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || playerMenu) return;
+      suppressClick = false;
+      if (holdTimer) clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        suppressClick = true;
+        startHold2x();
+      }, 220);
+    });
+    vid.addEventListener("pointerup", stopHold2x);
+    vid.addEventListener("pointercancel", () => { suppressClick = false; stopHold2x(); });
+    vid.addEventListener("pointerleave", () => { suppressClick = false; stopHold2x(); });
+    vid.addEventListener("contextmenu", (e) => { if (holding2x || holdTimer) e.preventDefault(); });
+    window.addEventListener("blur", () => { suppressClick = false; stopHold2x(); });
+
     vid.addEventListener("click", () => {
+      if (suppressClick) { suppressClick = false; return; }
       if (playerMenu) { playerMenu = null; renderPlayerMenu(); return; }
       togglePlay();
     });
@@ -2472,6 +2557,59 @@ const appJs = `
 
   // ---------------- Vertical 9:16 Shorts Feed ----------------
 
+  function buildShortRailHtml(s) {
+    const canManage = canManageVideo(s);
+    const cCount = commentsForVideo(s.id).length;
+    return (
+      '<button class="srail-btn" data-up-mode="short" title="Shorts yükle"><span class="srail-circle" style="color:#ff0000">' + SHORTS_OUTLINE + '</span><span>Yükle</span></button>' +
+      '<button class="srail-btn' + (s._myReaction === "like" ? ' on' : '') + '" data-v-react="like" data-vid="' + esc(s.id) + '">' +
+        '<span class="srail-circle">' + ICONS.thumbUp + '</span><span>' + esc(s._likes.toLocaleString("tr-TR")) + '</span>' +
+      '</button>' +
+      '<button class="srail-btn' + (s._myReaction === "dislike" ? ' on' : '') + '" data-v-react="dislike" data-vid="' + esc(s.id) + '">' +
+        '<span class="srail-circle">' + ICONS.thumbDown + '</span><span>Beğenme</span>' +
+      '</button>' +
+      '<button class="srail-btn" data-short-comments="' + esc(s.id) + '">' +
+        '<span class="srail-circle">' + ICONS.comment + '</span><span>' + cCount + '</span>' +
+      '</button>' +
+      '<button class="srail-btn" data-share-vid="' + esc(s.id) + '">' +
+        '<span class="srail-circle">' + ICONS.share + '</span><span>Paylaş</span>' +
+      '</button>' +
+      (canManage
+        ? '<button class="srail-btn" data-ask-del-vid="' + esc(s.id) + '" style="color:var(--red)">' +
+            '<span class="srail-circle">' + ICONS.trash + '</span><span>Sil</span>' +
+          '</button>'
+        : '')
+    );
+  }
+
+  function buildShortSubHtml(s) {
+    if (canManageVideo(s)) return "";
+    const isSub = Boolean(local.subscriptions[s.channelId]);
+    return '<button class="sub-btn' + (isSub ? ' subscribed' : '') + '" style="height:30px;padding:0 12px;font-size:12px" data-sub-ch="' + esc(s.channelId) + '">' + (isSub ? "Abone olundu" : "Abone ol") + '</button>';
+  }
+
+  function refreshShortsControls() {
+    const stage = document.getElementById("shorts-stage");
+    if (!stage) return false;
+    const map = new Map(allVideos().map((v) => [v.id, v]));
+    stage.querySelectorAll("[data-short-slide]").forEach((sl) => {
+      const sid = sl.getAttribute("data-short-slide");
+      const s = map.get(sid);
+      if (!s) return;
+      const railHost = sl.querySelector("[data-short-rail-host]");
+      const subHost = sl.querySelector("[data-short-sub-host]");
+      if (railHost) {
+        railHost.innerHTML = buildShortRailHtml(s);
+        bindCommonEvents(railHost);
+      }
+      if (subHost) {
+        subHost.innerHTML = buildShortSubHtml(s);
+        bindCommonEvents(subHost);
+      }
+    });
+    return true;
+  }
+
   function renderShortsPage(startVid) {
     const main = document.getElementById("main-slot");
     if (!main) return;
@@ -2494,56 +2632,32 @@ const appJs = `
 
     main.innerHTML =
       '<div class="shorts-stage" id="shorts-stage">' +
-        shorts.map((s) => {
-          const canManage = canManageVideo(s);
-          const cCount = commentsForVideo(s.id).length;
-          const isSub = Boolean(local.subscriptions[s.channelId]);
-          return (
-            '<section class="short-slide" data-short-slide="' + esc(s.id) + '">' +
-              '<div class="short-frame" data-short-frame="' + esc(s.id) + '">' +
-                '<video src="' + esc(s.videoUrl) + '" poster="' + esc(s.thumbnailUrl || "") + '" loop playsinline preload="metadata"></video>' +
-                '<div class="short-heart-host"></div>' +
-                '<div class="short-overlay">' +
-                  '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' +
-                    '<div data-nav="/@' + esc(s.channelHandle) + '" style="cursor:pointer;display:flex;align-items:center;gap:8px">' +
-                      renderAvatar(s.channelName, s.channelAvatarUrl, 32) +
-                      '<strong style="font-size:14px">@' + esc(s.channelHandle) + (s.channelVerified ? ' ✓' : '') + '</strong>' +
-                    '</div>' +
-                    (!canManage
-                      ? '<button class="sub-btn' + (isSub ? ' subscribed' : '') + '" style="height:30px;padding:0 12px;font-size:12px" data-sub-ch="' + esc(s.channelId) + '">' + (isSub ? "Abone olundu" : "Abone ol") + '</button>'
-                      : '') +
+        shorts.map((s) => (
+          '<section class="short-slide" data-short-slide="' + esc(s.id) + '">' +
+            '<div class="short-frame" data-short-frame="' + esc(s.id) + '">' +
+              '<video src="' + esc(s.videoUrl) + '" poster="' + esc(s.thumbnailUrl || "") + '" loop playsinline preload="metadata"></video>' +
+              '<div class="short-hold2x-host"></div>' +
+              '<div class="short-heart-host"></div>' +
+              '<div class="short-overlay">' +
+                '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' +
+                  '<div data-nav="/@' + esc(s.channelHandle) + '" style="cursor:pointer;display:flex;align-items:center;gap:8px">' +
+                    renderAvatar(s.channelName, s.channelAvatarUrl, 32) +
+                    '<strong style="font-size:14px">@' + esc(s.channelHandle) + (s.channelVerified ? ' ✓' : '') + '</strong>' +
                   '</div>' +
-                  '<div style="font-size:14px;line-height:19px">' + esc(s.title) + '</div>' +
+                  '<span data-short-sub-host="' + esc(s.id) + '">' + buildShortSubHtml(s) + '</span>' +
                 '</div>' +
+                '<div style="font-size:14px;line-height:19px">' + esc(s.title) + '</div>' +
               '</div>' +
-              '<div class="short-rail">' +
-                '<button class="srail-btn" data-up-mode="short" title="Shorts yükle"><span class="srail-circle" style="color:#ff0000">' + SHORTS_OUTLINE + '</span><span>Yükle</span></button>' +
-                '<button class="srail-btn' + (s._myReaction === "like" ? ' on' : '') + '" data-v-react="like" data-vid="' + esc(s.id) + '">' +
-                  '<span class="srail-circle">' + ICONS.thumbUp + '</span><span>' + esc(s._likes.toLocaleString("tr-TR")) + '</span>' +
-                '</button>' +
-                '<button class="srail-btn' + (s._myReaction === "dislike" ? ' on' : '') + '" data-v-react="dislike" data-vid="' + esc(s.id) + '">' +
-                  '<span class="srail-circle">' + ICONS.thumbDown + '</span><span>Beğenme</span>' +
-                '</button>' +
-                '<button class="srail-btn" data-short-comments="' + esc(s.id) + '">' +
-                  '<span class="srail-circle">' + ICONS.comment + '</span><span>' + cCount + '</span>' +
-                '</button>' +
-                '<button class="srail-btn" data-share-vid="' + esc(s.id) + '">' +
-                  '<span class="srail-circle">' + ICONS.share + '</span><span>Paylaş</span>' +
-                '</button>' +
-                (canManage
-                  ? '<button class="srail-btn" data-ask-del-vid="' + esc(s.id) + '" style="color:var(--red)">' +
-                      '<span class="srail-circle">' + ICONS.trash + '</span><span>Sil</span>' +
-                    '</button>'
-                  : '') +
-              '</div>' +
-            '</section>'
-          );
-        }).join("") +
+            '</div>' +
+            '<div class="short-rail" data-short-rail-host="' + esc(s.id) + '">' +
+              buildShortRailHtml(s) +
+            '</div>' +
+          '</section>'
+        )).join("") +
       '</div>';
 
     bindCommonEvents(main);
 
-    // Auto-play active Short on scroll & support tap play/pause + double-tap heart burst!
     const stage = main.querySelector("#shorts-stage");
     const slides = [...main.querySelectorAll("[data-short-slide]")];
     const io = new IntersectionObserver((entries) => {
@@ -2551,17 +2665,51 @@ const appJs = `
         const vidEl = ent.target.querySelector("video");
         if (!vidEl) continue;
         if (ent.isIntersecting) vidEl.play().catch(() => {});
-        else vidEl.pause();
+        else { vidEl.playbackRate = 1; vidEl.pause(); }
       }
     }, { root: stage, threshold: 0.65 });
+
     slides.forEach((sl) => {
       io.observe(sl);
       const frame = sl.querySelector(".short-frame");
       const vidEl = sl.querySelector("video");
+      const holdHost = sl.querySelector(".short-hold2x-host");
       const heartHost = sl.querySelector(".short-heart-host");
       const sid = sl.getAttribute("data-short-slide");
+      let sHoldTimer = null;
+      let sHolding = false;
+      let sSuppressClick = false;
+
+      const stopShortHold = () => {
+        if (sHoldTimer) { clearTimeout(sHoldTimer); sHoldTimer = null; }
+        if (sHolding) {
+          sHolding = false;
+          vidEl.playbackRate = 1;
+          holdHost.innerHTML = "";
+        }
+      };
+
+      frame?.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || e.target.closest("button") || e.target.closest("[data-nav]")) return;
+        sSuppressClick = false;
+        if (sHoldTimer) clearTimeout(sHoldTimer);
+        sHoldTimer = setTimeout(() => {
+          sHoldTimer = null;
+          sHolding = true;
+          sSuppressClick = true;
+          vidEl.playbackRate = 2;
+          if (vidEl.paused) vidEl.play().catch(() => {});
+          holdHost.innerHTML = '<div class="ytp-hold-2x"><span>2x hızda</span><span class="ff-arrows">▸▸</span></div>';
+        }, 220);
+      });
+      frame?.addEventListener("pointerup", stopShortHold);
+      frame?.addEventListener("pointercancel", () => { sSuppressClick = false; stopShortHold(); });
+      frame?.addEventListener("pointerleave", () => { sSuppressClick = false; stopShortHold(); });
+      frame?.addEventListener("contextmenu", (e) => { if (sHolding || sHoldTimer) e.preventDefault(); });
+
       frame?.addEventListener("click", (e) => {
         if (e.target.closest("button") || e.target.closest("[data-nav]")) return;
+        if (sSuppressClick) { sSuppressClick = false; return; }
         if (vidEl.paused) vidEl.play().catch(() => {});
         else vidEl.pause();
       });
@@ -2570,6 +2718,7 @@ const appJs = `
         if (local.currentUser && local.videoReactions[sid] !== "like") {
           local.videoReactions[sid] = "like";
           saveLocal();
+          refreshShortsControls();
         }
       });
     });
@@ -2829,13 +2978,13 @@ const appJs = `
     if (!main) return;
     const { path, query } = currentRoute();
 
-    if (path === "/watch" || (path === "/" && query.get("v"))) {
+    if (isWatchRoute(path, query)) {
       renderWatchPage(query.get("v") || "");
       return;
     }
     mountedWatchVideoId = null;
 
-    if (path.startsWith("/shorts")) {
+    if (isShortsRoute(path)) {
       renderShortsPage(query.get("v") || "");
       return;
     }
@@ -3553,8 +3702,10 @@ const appJs = `
     renderGuideSlot();
     renderModalSlot();
     const { path, query } = currentRoute();
-    if (path === "/watch" || (path === "/" && query.get("v"))) {
-      refreshWatchPanels(query.get("v") || "");
+    if (isWatchRoute(path, query) && mountedWatchVideoId && document.getElementById("watch-player-host")) {
+      refreshWatchPanels(mountedWatchVideoId);
+    } else if (isShortsRoute(path) && document.getElementById("shorts-stage")) {
+      refreshShortsControls();
     } else {
       renderMainSlot();
     }
@@ -3862,12 +4013,27 @@ const appJs = `
     }
   });
 
+  let spaceHoldTimer = null;
+  let spaceKeyDown = false;
+
   window.addEventListener("keydown", (e) => {
     const tag = (e.target?.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea" || tag === "select" || modalMode) return;
     const vid = document.getElementById("ytp-video");
+    const host = document.getElementById("watch-player-host");
     if (!vid) return;
-    if (e.key === " " || e.key.toLowerCase() === "k") {
+    if (e.key === " " && tag !== "button" && tag !== "a") {
+      e.preventDefault();
+      if (!spaceKeyDown) {
+        spaceKeyDown = true;
+        spaceHoldTimer = setTimeout(() => {
+          spaceHoldTimer = null;
+          host?._startHold2x?.();
+        }, 220);
+      }
+      return;
+    }
+    if (e.key.toLowerCase() === "k") {
       e.preventDefault();
       document.getElementById("ytp-play")?.click();
     } else if (e.key.toLowerCase() === "f") {
@@ -3885,6 +4051,20 @@ const appJs = `
     } else if (e.key === "ArrowLeft" || e.key.toLowerCase() === "j") {
       e.preventDefault();
       vid.currentTime = Math.max(0, vid.currentTime - (e.key === "ArrowLeft" ? 5 : 10));
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    if (e.key !== " " || !spaceKeyDown) return;
+    e.preventDefault();
+    spaceKeyDown = false;
+    const host = document.getElementById("watch-player-host");
+    if (spaceHoldTimer) {
+      clearTimeout(spaceHoldTimer);
+      spaceHoldTimer = null;
+      document.getElementById("ytp-play")?.click();
+    } else {
+      host?._stopHold2x?.();
     }
   });
 
@@ -3917,11 +4097,15 @@ const appJs = `
 })();
 `;
 
+const buildVer = Date.now().toString(36);
 const htmlTemplate = `<!doctype html>
 <html lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>LahmacunTube</title>
   <meta name="description" content="Türkiye'nin 8K 240fps destekli video ve Shorts paylaşım platformu.">
   <link rel="icon" href="./lahmacun.png">
@@ -3936,10 +4120,10 @@ const htmlTemplate = `<!doctype html>
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="/youtube-remake/styles.css">
+  <link rel="stylesheet" href="/youtube-remake/styles.css?v=${buildVer}">
   <script>
     if (!location.pathname.startsWith("/youtube-remake")) {
-      document.write('<link rel="stylesheet" href="/styles.css">');
+      document.write('<link rel="stylesheet" href="/styles.css?v=${buildVer}">');
     }
   </script>
 </head>
@@ -3950,7 +4134,7 @@ const htmlTemplate = `<!doctype html>
   <script>
     (function () {
       var s = document.createElement("script");
-      s.src = location.pathname.startsWith("/youtube-remake") ? "/youtube-remake/app.js" : "/app.js";
+      s.src = (location.pathname.startsWith("/youtube-remake") ? "/youtube-remake/app.js" : "/app.js") + "?v=${buildVer}";
       document.body.appendChild(s);
     })();
   </script>

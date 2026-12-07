@@ -14,9 +14,11 @@ export async function createClient(opts: { headers?: Record<string, string> } = 
   if (!config) return null;
 
   const cookieStore = await cookies();
+  const isLoopback = /^http:\/\/127\.0\.0\.1:\d+$/i.test(config.url);
 
   return createServerClient(config.url, config.key, {
     ...(opts.headers ? { global: { headers: opts.headers } } : {}),
+    ...(isLoopback ? { cookieOptions: { name: "sb-127-auth-token" } } : {}),
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -28,7 +30,6 @@ export async function createClient(opts: { headers?: Record<string, string> } = 
           }
         } catch {
           // Called from a Server Component, where cookies are read only.
-          // Session refresh will happen in a Route Handler or proxy later.
         }
       },
     },

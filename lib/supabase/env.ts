@@ -5,14 +5,18 @@ export type SupabaseConfig = { url: string; key: string };
 
 /**
  * Reads the Supabase settings on the server at request time.
- * The lookup goes through a variable on purpose so Next does not freeze
- * the values into the build. The same Docker image can then run with
- * whatever is in /opt/sloptube/.env.
+ * Checks runtime-only INTERNAL_SUPABASE_URL / INTERNAL_SUPABASE_KEY first so
+ * Turbopack never constant-folds build-time ports into server bundles (e.g.
+ * when Render assigns PORT=10000 at runtime).
  */
 export function readSupabaseConfig(): SupabaseConfig | null {
   const env = process.env;
-  const url = env[SUPABASE_URL_ENV]?.trim();
-  const key = env[SUPABASE_KEY_ENV]?.trim();
+  const internalUrlKey = ["INTERNAL", "SUPABASE", "URL"].join("_");
+  const internalKeyKey = ["INTERNAL", "SUPABASE", "KEY"].join("_");
+  const publicUrlKey = ["NEXT_PUBLIC", "SUPABASE", "URL"].join("_");
+  const publicKeyKey = ["NEXT_PUBLIC", "SUPABASE", "PUBLISHABLE", "KEY"].join("_");
+  const url = (env[internalUrlKey] ?? env[publicUrlKey])?.trim();
+  const key = (env[internalKeyKey] ?? env[publicKeyKey])?.trim();
   if (!url || !key) return null;
   return { url, key };
 }

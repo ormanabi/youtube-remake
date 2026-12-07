@@ -19,7 +19,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { createServer, request as httpRequest } from "node:http";
+import { Agent as HttpAgent, createServer, request as httpRequest } from "node:http";
 import { dirname, extname, join, normalize } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Readable } from "node:stream";
@@ -772,6 +772,13 @@ const MIME_TYPES = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".woff2": "font/woff2",
+  ".json": "application/json; charset=utf-8",
+  ".map": "application/json; charset=utf-8",
   ".vtt": "text/vtt; charset=utf-8",
 };
 
@@ -1601,29 +1608,49 @@ if (h.get("access_token") && h.get("state")) {
         let durationS = args.duration_s ? Number(args.duration_s) : null;
         let thumbUrl = cleanStorageUrl(args.thumbnail_url ?? v.thumbnail_url);
 
-        // Server-side FFmpeg fallback if the browser could not extract metadata/thumbnail (e.g. MKV)
+        // Non-blocking single-thread FFmpeg fallback so low-CPU cloud hosts never stall the event loop
         const videoDiskPath = join(storageRoot, "videos", me.id, v.id, `source.${ext}`);
         if (FFMPEG_BIN && existsSync(videoDiskPath) && !thumbUrl) {
           const thumbDiskDir = join(storageRoot, "thumbnails", me.id, v.id);
           mkdirSync(thumbDiskDir, { recursive: true });
           const thumbFile = join(thumbDiskDir, "thumb-1.webp");
-          spawnSync(FFMPEG_BIN, [
-            "-hide_banner", "-loglevel", "error", "-y",
-            "-ss", "0.5", "-i", videoDiskPath,
-            "-frames:v", "1", "-vf", "scale='min(1280,iw)':-2", "-c:v", "libwebp", "-quality", "82",
-            thumbFile,
-          ]);
+          await new Promise((resolve) => {
+            const ff = spawn(
+              FFMPEG_BIN,
+              [
+                "-threads", "1", "-hide_banner", "-loglevel", "error", "-y",
+                "-ss", "0.5", "-i", videoDiskPath,
+                "-frames:v", "1", "-vf", "scale='min(1280,iw)':-2", "-c:v", "libwebp", "-quality", "80",
+                thumbFile,
+              ],
+              { stdio: "ignore", windowsHide: true },
+            );
+            const killTimer = setTimeout(() => {
+              try { ff.kill(); } catch {}
+              resolve();
+            }, 8000);
+            ff.on("close", () => {
+              clearTimeout(killTimer);
+              resolve();
+            });
+            ff.on("error", () => {
+              clearTimeout(killTimer);
+              resolve();
+            });
+          });
           if (existsSync(thumbFile)) {
             thumbUrl = `/storage/v1/object/public/thumbnails/${me.id}/${v.id}/thumb-1.webp`;
           }
         }
 
         const isShort =
-          v.short_choice === 0
-            ? 0
-            : width && height && height > width && durationS && Math.floor(durationS) <= 60
-              ? 1
-              : 0;
+          v.short_choice === 1
+            ? 1
+            : v.short_choice === 0
+              ? 0
+              : width && height && height > width && durationS && Math.floor(durationS) <= 60
+                ? 1
+                : 0;
         const vis = ["private", "unlisted", "public"].includes(args.visibility) ? args.visibility : "public";
         const ts = nowIso();
         const rend = width && height ? JSON.stringify([{ name: `${height}p`, width, height }]) : "[]";
@@ -3030,21 +3057,52 @@ if (h.get("access_token") && h.get("state")) {
 
 let publicUrl = process.env.PUBLIC_URL?.trim() || process.env.RENDER_EXTERNAL_URL?.trim() || `http://localhost:${GATEWAY_PORT}`;
 
-const gateway = createServer(async (req, res) => {
+const proxyAgent = new HttpAgent({ keepAlive: true, keepAliveMsecs: 30_000, maxSockets: 128 });
+const nextStaticDir = join(root, ".next", "static");
+const publicStaticDir = join(root, "public");
+
+async function handleGatewayRequest(req, res) {
   try {
+    const rawPath = (req.url ?? "/").split("?")[0];
+
+    // Ultra-fast direct static serving for immutable Next.js bundles & brand images (zero proxy CPU overhead)
+    if ((req.method === "GET" || req.method === "HEAD") && rawPath.startsWith("/_next/static/")) {
+      const rel = normalize(decodeURIComponent(rawPath.slice("/_next/static/".length))).replace(/^([/\\])+/, "");
+      const target = join(nextStaticDir, rel);
+      if (target.startsWith(nextStaticDir) && existsSync(target)) {
+        serveFileWithRange(req, res, target, "public, max-age=31536000, immutable");
+        return;
+      }
+    }
+    if (
+      (req.method === "GET" || req.method === "HEAD") &&
+      (rawPath === "/lahmacun.png" || rawPath === "/astronaut-empty.png" || rawPath === "/favicon.ico")
+    ) {
+      const target = join(publicStaticDir, rawPath.slice(1));
+      if (existsSync(target)) {
+        serveFileWithRange(req, res, target, "public, max-age=86400");
+        return;
+      }
+    }
+    if ((req.method === "GET" || req.method === "HEAD") && rawPath === "/api/health") {
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
     const url = new URL(req.url ?? "/", publicUrl);
     res._pgrstSingle =
       url.pathname.startsWith("/rest/v1/rpc/") && String(req.headers.accept ?? "").includes("vnd.pgrst.object");
     const handled = await handleSupabaseApi(req, res, url);
     if (handled || res.headersSent || res.writableEnded) return;
 
-    // Reverse proxy everything else to Next.js production server
+    // Reverse proxy everything else to Next.js production server over pooled keep-alive sockets
     const proxyReq = httpRequest(
       {
         hostname: "127.0.0.1",
         port: NEXT_PORT,
         path: req.url,
         method: req.method,
+        agent: proxyAgent,
         headers: {
           ...req.headers,
           host: req.headers.host || `localhost:${GATEWAY_PORT}`,
@@ -3061,8 +3119,8 @@ const gateway = createServer(async (req, res) => {
     );
     proxyReq.on("error", () => {
       if (!res.headersSent && !res.writableEnded) {
-        res.writeHead(502, { "content-type": "text/plain" });
-        res.end("Starting YouTube server, please refresh in a second...");
+        res.writeHead(502, { "content-type": "text/plain; charset=utf-8" });
+        res.end("LahmacunTube sunucusu hazırlanıyor, 1 saniye sonra yenileyin...");
       }
     });
     req.pipe(proxyReq);
@@ -3071,7 +3129,9 @@ const gateway = createServer(async (req, res) => {
       sendJson(res, 500, { error: "internal_error", message: String(err?.message ?? err) });
     }
   }
-});
+}
+
+const gateway = createServer(handleGatewayRequest);
 
 gateway.on("upgrade", (req, socket) => {
   if ((req.url ?? "").startsWith("/realtime/v1/websocket")) {
@@ -3084,6 +3144,18 @@ gateway.on("upgrade", (req, socket) => {
 const LISTEN_HOST = process.env.LISTEN_HOST || "0.0.0.0";
 await new Promise((r) => gateway.listen(GATEWAY_PORT, LISTEN_HOST, r));
 console.log(`Gateway & SQLite Backend listening on http://${LISTEN_HOST}:${GATEWAY_PORT}`);
+
+// Also bind loopback 127.0.0.1:3400 whenever cloud host assigns a dynamic PORT (e.g. Render PORT=10000)
+let loopback3400 = null;
+if (GATEWAY_PORT !== 3400) {
+  loopback3400 = createServer(handleGatewayRequest);
+  loopback3400.on("upgrade", (req, socket) => {
+    if ((req.url ?? "").startsWith("/realtime/v1/websocket")) upgradeRealtimeWebSocket(req, socket);
+    else socket.destroy();
+  });
+  loopback3400.on("error", () => {});
+  await new Promise((r) => loopback3400.listen(3400, "127.0.0.1", r));
+}
 
 let tunnelProc = null;
 if (USE_TUNNEL) {
@@ -3141,6 +3213,8 @@ const nextEnv = {
   NODE_ENV: "production",
   HOSTNAME: "127.0.0.1",
   PORT: String(NEXT_PORT),
+  INTERNAL_SUPABASE_URL: localGatewayUrl,
+  INTERNAL_SUPABASE_KEY: "sb_publishable_youtube_online_builtin",
   NEXT_PUBLIC_SUPABASE_URL: localGatewayUrl,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_youtube_online_builtin",
   MEDIA_PUBLIC_URL: "",

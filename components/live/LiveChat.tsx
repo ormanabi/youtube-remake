@@ -182,7 +182,7 @@ export function LiveChat({
               maxLength={LIVE_CHAT_MAX}
               placeholder="Bir şeyler yaz..."
               onChange={(e) => setText(e.target.value)}
-              className="h-8 min-w-0 flex-1 border-b border-divider bg-transparent text-[13px] text-text outline-none focus:border-[var(--focus)] placeholder:text-text-3"
+              className="h-8 min-w-0 flex-1 border-b border-divider bg-transparent text-[13px] text-text outline-none transition-colors focus:border-text placeholder:text-text-3"
             />
             <button
               type="submit"

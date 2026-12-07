@@ -3028,7 +3028,7 @@ if (h.get("access_token") && h.get("state")) {
 
 // 7. Start Gateway + Cloudflare HTTPS Tunnel + Next.js Production Server --------------
 
-let publicUrl = process.env.PUBLIC_URL?.trim() || `http://localhost:${GATEWAY_PORT}`;
+let publicUrl = process.env.PUBLIC_URL?.trim() || process.env.RENDER_EXTERNAL_URL?.trim() || `http://localhost:${GATEWAY_PORT}`;
 
 const gateway = createServer(async (req, res) => {
   try {
@@ -3081,8 +3081,9 @@ gateway.on("upgrade", (req, socket) => {
   }
 });
 
-await new Promise((r) => gateway.listen(GATEWAY_PORT, "127.0.0.1", r));
-console.log(`Gateway & SQLite Backend listening on http://127.0.0.1:${GATEWAY_PORT}`);
+const LISTEN_HOST = process.env.LISTEN_HOST || "0.0.0.0";
+await new Promise((r) => gateway.listen(GATEWAY_PORT, LISTEN_HOST, r));
+console.log(`Gateway & SQLite Backend listening on http://${LISTEN_HOST}:${GATEWAY_PORT}`);
 
 let tunnelProc = null;
 if (USE_TUNNEL) {

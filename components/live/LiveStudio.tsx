@@ -135,9 +135,9 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
     setError(null);
     try {
       const supabase = createClient();
-      if (!supabase) throw new Error("Database is not connected.");
+      if (!supabase) throw new Error("Sunucu bağlantısı kurulamadı.");
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) throw new Error("Sign in first.");
+      if (!auth.user) throw new Error("Önce giriş yapmalısınız.");
 
       const capturedThumb = mode === "webrtc" ? await capturePreviewFrame(auth.user.id) : null;
       thumbUrlRef.current = capturedThumb;
@@ -161,7 +161,7 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
         watchUrl?: string;
         message?: string;
       };
-      if (!res.ok || !json.videoId) throw new Error(json.message || "Could not start live stream.");
+      if (!res.ok || !json.videoId) throw new Error(json.message || "Canlı yayın başlatılamadı.");
 
       const id = json.videoId;
       setVideoId(id);
@@ -260,7 +260,7 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
       setPhase("live");
     } catch (e) {
       setPhase("setup");
-      setError(e instanceof Error ? e.message : "Could not go live.");
+      setError(e instanceof Error ? e.message : "Canlı yayına geçilemedi.");
     }
   }
 
@@ -355,7 +355,7 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
 
       {preview && (
         <div role="status" className="mb-4 rounded-[2px] border border-divider bg-surface px-4 py-3 text-[14px] text-text">
-          <strong>database not connected</strong>: Connect Supabase in <code>.env.local</code> to broadcast live.
+          <strong>Veritabanı bağlı değil</strong>: Canlı yayın açmak için sunucu bağlantısını başlatın.
         </div>
       )}
 
@@ -490,7 +490,7 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
               )}
 
               <div className="space-y-4">
-                <label className="block rounded-[4px] border border-[var(--input-border)] px-3 pb-2 pt-2 focus-within:border-[var(--focus)]">
+                <label className="block rounded-[4px] border border-[var(--input-border)] px-3 pb-2 pt-2 transition-colors focus-within:border-text">
                   <span className="block text-[12px] text-text-2">Başlık (zorunlu)</span>
                   <input
                     type="text"
@@ -504,7 +504,7 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
                 </label>
 
                 {mode === "hls" && (
-                  <label className="block rounded-[4px] border border-[var(--input-border)] px-3 pb-2 pt-2 focus-within:border-[var(--focus)]">
+                  <label className="block rounded-[4px] border border-[var(--input-border)] px-3 pb-2 pt-2 transition-colors focus-within:border-text">
                     <span className="block text-[12px] text-text-2">HLS Yayın Adresi (.m3u8)</span>
                     <input
                       type="url"
@@ -517,7 +517,7 @@ export function LiveStudio({ preview = false }: { preview?: boolean }) {
                   </label>
                 )}
 
-                <label className="block rounded-[4px] border border-[var(--input-border)] px-3 pb-2 pt-2 focus-within:border-[var(--focus)]">
+                <label className="block rounded-[4px] border border-[var(--input-border)] px-3 pb-2 pt-2 transition-colors focus-within:border-text">
                   <span className="block text-[12px] text-text-2">Açıklama</span>
                   <textarea
                     rows={3}

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { LiveStudio } from "@/components/live/LiveStudio";
 import { getCurrentUser } from "@/lib/auth";
@@ -7,6 +8,7 @@ import { readSupabaseConfig } from "@/lib/supabase/env";
 export const metadata = { title: "Canlı yayın aç | LahmacunTube", robots: { index: false } };
 
 async function StudioLiveContent() {
+  await connection();
   if (!readSupabaseConfig()) {
     return <LiveStudio preview />;
   }
@@ -18,7 +20,7 @@ async function StudioLiveContent() {
 
 export default function StudioLivePage() {
   return (
-    <Suspense fallback={<div className="p-6 text-[14px] text-text-2">Loading Live Control Room...</div>}>
+    <Suspense fallback={<div className="p-6 text-[14px] text-text-2">Canlı Yayın Kontrol Odası yükleniyor...</div>}>
       <StudioLiveContent />
     </Suspense>
   );

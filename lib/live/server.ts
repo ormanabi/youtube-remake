@@ -32,6 +32,7 @@ export async function liveInfoForWatch(videoId: string): Promise<{
   streamMode: StreamMode;
   messages: LiveChatMessage[];
 } | null> {
+  await connection();
   if (!readSupabaseConfig()) return null;
   const supabase = await createClient();
   if (!supabase) return null;
